@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Prepare environment
+        run: cp .env.example .env
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -27,9 +30,6 @@ jobs:
       - name: Generate Suite build manifest
         working-directory: backend
         run: uv run python -m app.modules.generate_manifest --edition suite --output ../artifacts/suite/build-manifest.json
-
-      - name: Prepare environment
-        run: cp .env.example .env
 
       - name: Validate compose file
         run: docker compose -f compose.yml config
