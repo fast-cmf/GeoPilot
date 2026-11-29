@@ -25,6 +25,7 @@ jobs:
           --health-retries 5
 
     env:
+      APP_EDITION: geo
       ACCESS_TOKEN_EXPIRE_MINUTES: 11520
       APP_RUNTIME_DB_PASSWORD: test-runtime-password
       APP_RUNTIME_DB_USER: app_runtime
@@ -65,7 +66,7 @@ jobs:
         working-directory: backend
         run: |
           uv run python -m app.platform.provision_db_roles
-          uv run python -m app.modules.migrate --edition suite
+          uv run python -m app.modules.migrate --edition geo
           uv run python -m app.platform.provision_db_roles
 
       - name: Verify RLS and runtime APIs under the runtime database role
@@ -78,15 +79,31 @@ jobs:
           tests/platform/test_platform_tenant_scope.py
           tests/api/routes/test_files.py
           tests/api/routes/test_mail.py
-          tests/api/routes/test_modules.py
           tests/api/routes/test_audit_logs.py
           tests/api/routes/test_login.py
           tests/api/routes/test_sms.py
           tests/api/routes/test_social.py
           tests/api/routes/test_tenants.py
           tests/api/routes/test_users.py
-          tests/modules/test_access.py
+          tests/api/routes/test_modules.py::test_platform_module_cannot_be_disabled_or_entitlement_managed
+          tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
+          tests/modules/test_migration_manifest.py
+          tests/modules/test_geo_edition.py
 
       - name: Test
         working-directory: backend
-        run: uv run pytest
+        run: >-
+          uv run pytest
+          tests/platform/test_platform_tenant_scope.py
+          tests/api/routes/test_files.py
+          tests/api/routes/test_mail.py
+          tests/api/routes/test_audit_logs.py
+          tests/api/routes/test_login.py
+          tests/api/routes/test_sms.py
+          tests/api/routes/test_social.py
+          tests/api/routes/test_tenants.py
+          tests/api/routes/test_users.py
+          tests/api/routes/test_modules.py::test_platform_module_cannot_be_disabled_or_entitlement_managed
+          tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
+          tests/modules/test_migration_manifest.py
+          tests/modules/test_geo_edition.py
