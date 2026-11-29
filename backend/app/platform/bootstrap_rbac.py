@@ -1,5 +1,7 @@
 """Tenant RBAC, membership, and default role bootstrap service."""
 
+import uuid
+
 from sqlmodel import Session, delete, select
 
 from app.platform.bootstrap_configuration import (
