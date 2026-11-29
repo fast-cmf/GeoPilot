@@ -161,6 +161,11 @@ def set_module_observed_state(
 def module_for_permission(permission_code: str | None) -> str | None:
     if not permission_code:
         return None
+    # Retired product permissions remain module-scoped so stale database
+    # grants cannot become ordinary Platform permissions after source removal.
+    for prefix, module_code in (("erp:", "erp"), ("business:item:", "items")):
+        if permission_code.startswith(prefix):
+            return module_code
     from app.modules.registry import get_module_definitions
 
     for definition in get_module_definitions().values():

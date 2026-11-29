@@ -18,8 +18,6 @@ from app.models import (
     UserCreate,
     UserRole,
 )
-from app.modules.access import get_runtime_manifest
-from app.modules.erp.module import definition as erp_definition
 from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_lower_string
@@ -44,17 +42,16 @@ def test_required_permissions_are_seeded(db: Session) -> None:
     assert required_permissions <= seeded_permissions
 
 
-def test_erp_module_permissions_are_seeded(db: Session) -> None:
+def test_retired_business_permissions_are_not_seeded(db: Session) -> None:
     seeded_permissions = {
         permission
         for permission in db.exec(select(Menu.permission_code)).all()
         if permission
     }
-
-    if any(module.code == "erp" for module in get_runtime_manifest().modules):
-        assert set(erp_definition.menus) <= seeded_permissions
-    else:
-        assert not set(erp_definition.menus).intersection(seeded_permissions)
+    assert not any(
+        permission.startswith(("erp:", "business:item:"))
+        for permission in seeded_permissions
+    )
 
 
 def test_seeded_menu_components_exist(db: Session) -> None:
@@ -111,36 +108,17 @@ def test_basic_settings_menu_hierarchy(db: Session) -> None:
     assert messages.parent_id == message_center.id
 
 
-def test_erp_menu_hierarchy_matches_the_product_navigation(db: Session) -> None:
-    menus = {
-        menu.route_path: menu
+def test_retired_business_navigation_is_not_seeded(db: Session) -> None:
+    paths = {
+        menu.route_path
         for menu in db.exec(select(Menu)).all()
         if menu.route_path is not None
     }
-
-    if not any(module.code == "erp" for module in get_runtime_manifest().modules):
-        assert not any(path == "/erp" or path.startswith("/erp/") for path in menus)
-        return
-
-    erp = menus["/erp"]
-    assert erp.title == "ERP 系统"
-    assert {menus[path].title for path in (
-        "/erp/home",
-        "/erp/purchase",
-        "/erp/sale",
-        "/erp/stock",
-        "/erp/product",
-        "/erp/finance",
-    )} == {"首页", "采购管理", "销售管理", "产品库存管理", "产品管理", "财务管理"}
-
-    for path in ("/erp/home", "/erp/purchase", "/erp/sale", "/erp/stock", "/erp/product", "/erp/finance"):
-        assert menus[path].parent_id == erp.id
-
-    assert menus["/erp/purchase/suppliers"].parent_id == menus["/erp/purchase"].id
-    assert menus["/erp/sale/customers"].parent_id == menus["/erp/sale"].id
-    assert menus["/erp/stock/balances"].parent_id == menus["/erp/stock"].id
-    assert menus["/erp/product/products"].parent_id == menus["/erp/product"].id
-    assert menus["/erp/finance/accounts"].parent_id == menus["/erp/finance"].id
+    assert not any(
+        path == root or path.startswith(f"{root}/")
+        for path in paths
+        for root in ("/erp", "/items")
+    )
 
 
 def test_superuser_can_read_seeded_menus(
