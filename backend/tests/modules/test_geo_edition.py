@@ -1,10 +1,11 @@
 from sqlalchemy import text
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import engine
 from app.main import app
 from app.modules.access import get_runtime_manifest
+from app.platform.core.authorization_models import Menu
 
 
 def test_geo_edition_excludes_unrelated_business_modules() -> None:
@@ -25,3 +26,14 @@ def test_geo_edition_excludes_unrelated_business_modules() -> None:
         assert session.exec(
             text("SELECT to_regclass('public.alembic_version_erp')")
         ).one()[0] is None
+
+
+def test_geo_seed_has_no_legacy_business_navigation(db: Session) -> None:
+    menus = db.exec(select(Menu)).all()
+    assert menus
+    assert not any(
+        (menu.route_path or "").startswith(("/erp", "/items"))
+        or (menu.permission_code or "").startswith(("erp:", "business:item:"))
+        or (menu.component or "").startswith(("#/modules/erp/", "#/modules/items/"))
+        for menu in menus
+    )
