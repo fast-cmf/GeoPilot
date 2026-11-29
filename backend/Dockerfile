@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir uv==0.9.26
 
 WORKDIR /app/backend
 
-ARG BUILD_MANIFEST=artifacts/suite/build-manifest.json
+ARG BUILD_MANIFEST=artifacts/geo/build-manifest.json
 
 COPY ./backend/pyproject.toml ./backend/uv.lock ./backend/alembic.ini ./
 
