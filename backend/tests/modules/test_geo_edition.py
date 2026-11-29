@@ -3,8 +3,8 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import engine
-from app.main import app
 from app.core.tenancy import DEFAULT_TENANT_ID
+from app.main import app
 from app.modules.access import filter_module_scoped_permissions, get_runtime_manifest
 from app.modules.registry import get_module_definitions
 from app.platform.core.authorization_models import Menu
