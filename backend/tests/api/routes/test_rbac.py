@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app import crud
 from app.core.cache import CacheNamespace, redis_cache
 from app.core.config import settings
+from app.core.tenancy import DEFAULT_TENANT_ID
 from app.models import (
     DataScope,
     Department,
@@ -19,6 +20,7 @@ from app.models import (
 )
 from app.modules.access import get_runtime_manifest
 from app.modules.erp.module import definition as erp_definition
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_lower_string
 
@@ -314,15 +316,19 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
         code=f"role-scope-tenant-{suffix}",
         name="Role scope tenant",
     )
-    db.add_all([local_department, other_tenant])
-    db.flush()
+    db.add(other_tenant)
+    db.commit()
+    with PlatformTenantUnitOfWork(db, default_tenant.id):
+        db.add(local_department)
+        db.commit()
     other_department = Department(
         tenant_id=other_tenant.id,
         code=f"role-scope-other-{suffix}",
         name="Other scope department",
     )
-    db.add(other_department)
-    db.commit()
+    with PlatformTenantUnitOfWork(db, other_tenant.id, privileged=True):
+        db.add(other_department)
+        db.commit()
 
     role_id: str | None = None
     try:
@@ -366,9 +372,12 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
                 ).status_code
                 == 204
             )
-        db.delete(local_department)
-        db.delete(other_department)
-        db.commit()
+        with PlatformTenantUnitOfWork(db, default_tenant.id):
+            db.delete(local_department)
+            db.commit()
+        with PlatformTenantUnitOfWork(db, other_tenant.id, privileged=True):
+            db.delete(other_department)
+            db.commit()
         db.delete(other_tenant)
         db.commit()
 
@@ -456,203 +465,206 @@ def test_superuser_can_create_department(
 def test_disabled_role_does_not_grant_permissions(
     client: TestClient, db: Session
 ) -> None:
-    password = random_lower_string()
-    user = crud.create_user(
-        session=db,
-        user_create=UserCreate(
-            email=f"{random_lower_string()}@example.com",
-            password=password,
-        ),
-    )
-    role = Role(
-        code=f"disabled_{random_lower_string()}",
-        name="Disabled role",
-        is_active=False,
-    )
-    db.add(role)
-    db.flush()
-    menu = db.exec(
-        select(Menu).where(Menu.permission_code == "system:role:list")
-    ).first()
-    assert menu
-    db.add(UserRole(user_id=user.id, role_id=role.id))
-    db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
-    db.commit()
-
-    headers = user_authentication_headers(
-        client=client,
-        email=user.email,
-        password=password,
-    )
-    try:
-        response = client.get(f"{settings.API_V1_STR}/roles", headers=headers)
-        assert response.status_code == 403
-
-        permissions_response = client.get(
-            f"{settings.API_V1_STR}/permissions/me",
-            headers=headers,
+    with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+        password = random_lower_string()
+        user = crud.create_user(
+            session=db,
+            user_create=UserCreate(
+                email=f"{random_lower_string()}@example.com",
+                password=password,
+            ),
         )
-        assert permissions_response.status_code == 200
-        assert "system:role:list" not in permissions_response.json()
-    finally:
-        db.delete(user)
-        db.delete(role)
+        role = Role(
+            code=f"disabled_{random_lower_string()}",
+            name="Disabled role",
+            is_active=False,
+        )
+        db.add(role)
+        db.flush()
+        menu = db.exec(
+            select(Menu).where(Menu.permission_code == "system:role:list")
+        ).first()
+        assert menu
+        db.add(UserRole(user_id=user.id, role_id=role.id))
+        db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
         db.commit()
+
+        headers = user_authentication_headers(
+            client=client,
+            email=user.email,
+            password=password,
+        )
+        try:
+            response = client.get(f"{settings.API_V1_STR}/roles", headers=headers)
+            assert response.status_code == 403
+
+            permissions_response = client.get(
+                f"{settings.API_V1_STR}/permissions/me",
+                headers=headers,
+            )
+            assert permissions_response.status_code == 200
+            assert "system:role:list" not in permissions_response.json()
+        finally:
+            db.delete(user)
+            db.delete(role)
+            db.commit()
 
 
 def test_non_superuser_with_user_permission_can_read_users(
     client: TestClient, db: Session
 ) -> None:
-    password = random_lower_string()
-    user = crud.create_user(
-        session=db,
-        user_create=UserCreate(
-            email=f"{random_lower_string()}@example.com",
-            password=password,
-        ),
-    )
-    role = Role(
-        code=f"user_manager_{random_lower_string()}",
-        name="User manager",
-        is_active=True,
-    )
-    db.add(role)
-    db.flush()
-    menu = db.exec(
-        select(Menu).where(Menu.permission_code == "system:user:list")
-    ).first()
-    assert menu
-    db.add(UserRole(user_id=user.id, role_id=role.id))
-    db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
-    db.commit()
-
-    headers = user_authentication_headers(
-        client=client,
-        email=user.email,
-        password=password,
-    )
-    try:
-        response = client.get(f"{settings.API_V1_STR}/users", headers=headers)
-        assert response.status_code == 200
-        assert "items" in response.json()
-    finally:
-        db.delete(user)
-        db.delete(role)
+    with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+        password = random_lower_string()
+        user = crud.create_user(
+            session=db,
+            user_create=UserCreate(
+                email=f"{random_lower_string()}@example.com",
+                password=password,
+            ),
+        )
+        role = Role(
+            code=f"user_manager_{random_lower_string()}",
+            name="User manager",
+            is_active=True,
+        )
+        db.add(role)
+        db.flush()
+        menu = db.exec(
+            select(Menu).where(Menu.permission_code == "system:user:list")
+        ).first()
+        assert menu
+        db.add(UserRole(user_id=user.id, role_id=role.id))
+        db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
         db.commit()
+
+        headers = user_authentication_headers(
+            client=client,
+            email=user.email,
+            password=password,
+        )
+        try:
+            response = client.get(f"{settings.API_V1_STR}/users", headers=headers)
+            assert response.status_code == 200
+            assert "items" in response.json()
+        finally:
+            db.delete(user)
+            db.delete(role)
+            db.commit()
 
 
 def test_user_management_honors_department_data_scope(
     client: TestClient, db: Session
 ) -> None:
-    tenant = db.exec(select(Tenant).where(Tenant.code == "default")).one()
-    suffix = random_lower_string()
-    department = Department(
-        tenant_id=tenant.id,
-        code=f"user-scope-local-{suffix}",
-        name="User scope local",
-    )
-    other_department = Department(
-        tenant_id=tenant.id,
-        code=f"user-scope-other-{suffix}",
-        name="User scope other",
-    )
-    db.add_all([department, other_department])
-    db.commit()
-    password = random_lower_string()
-
-    def create_user_in(department_id):
-        return crud.create_user(
-            session=db,
-            user_create=UserCreate(
-                email=f"{random_lower_string()}@example.com",
-                password=password,
-                department_id=department_id,
-            ),
+    with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+        tenant = db.exec(select(Tenant).where(Tenant.code == "default")).one()
+        suffix = random_lower_string()
+        department = Department(
             tenant_id=tenant.id,
+            code=f"user-scope-local-{suffix}",
+            name="User scope local",
         )
+        other_department = Department(
+            tenant_id=tenant.id,
+            code=f"user-scope-other-{suffix}",
+            name="User scope other",
+        )
+        db.add_all([department, other_department])
+        db.commit()
+        password = random_lower_string()
 
-    manager = create_user_in(department.id)
-    peer = create_user_in(department.id)
-    outsider = create_user_in(other_department.id)
-    role = Role(
-        tenant_id=tenant.id,
-        code=f"user_scope_{suffix}",
-        name="User scope manager",
-        data_scope=DataScope.DEPARTMENT,
-    )
-    db.add(role)
-    db.flush()
-    permission_menus = db.exec(
-        select(Menu).where(
-            Menu.permission_code.in_(
-                {"system:user:list", "system:user:update", "system:user:delete"}
+        def create_user_in(department_id):
+            return crud.create_user(
+                session=db,
+                user_create=UserCreate(
+                    email=f"{random_lower_string()}@example.com",
+                    password=password,
+                    department_id=department_id,
+                ),
+                tenant_id=tenant.id,
             )
-        )
-    ).all()
-    db.add(UserRole(user_id=manager.id, role_id=role.id, tenant_id=tenant.id))
-    for menu in permission_menus:
-        db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
-    db.commit()
-    headers = user_authentication_headers(
-        client=client,
-        email=manager.email,
-        password=password,
-    )
 
-    try:
-        list_response = client.get(
-            f"{settings.API_V1_STR}/users",
-            headers=headers,
-            params={"page_size": 100},
+        manager = create_user_in(department.id)
+        peer = create_user_in(department.id)
+        outsider = create_user_in(other_department.id)
+        role = Role(
+            tenant_id=tenant.id,
+            code=f"user_scope_{suffix}",
+            name="User scope manager",
+            data_scope=DataScope.DEPARTMENT,
         )
-        assert list_response.status_code == 200
-        visible_ids = {user["id"] for user in list_response.json()["items"]}
-        assert str(manager.id) in visible_ids
-        assert str(peer.id) in visible_ids
-        assert str(outsider.id) not in visible_ids
+        db.add(role)
+        db.flush()
+        permission_menus = db.exec(
+            select(Menu).where(
+                Menu.permission_code.in_(
+                    {"system:user:list", "system:user:update", "system:user:delete"}
+                )
+            )
+        ).all()
+        db.add(UserRole(user_id=manager.id, role_id=role.id, tenant_id=tenant.id))
+        for menu in permission_menus:
+            db.add(RoleMenu(role_id=role.id, menu_id=menu.id))
+        db.commit()
+        headers = user_authentication_headers(
+            client=client,
+            email=manager.email,
+            password=password,
+        )
 
-        export_response = client.get(
-            f"{settings.API_V1_STR}/users/export", headers=headers
-        )
-        assert export_response.status_code == 200
-        assert peer.email in export_response.text
-        assert outsider.email not in export_response.text
-
-        assert (
-            client.get(
-                f"{settings.API_V1_STR}/users/{peer.id}", headers=headers
-            ).status_code
-            == 200
-        )
-        assert (
-            client.get(
-                f"{settings.API_V1_STR}/users/{outsider.id}", headers=headers
-            ).status_code
-            == 403
-        )
-        assert (
-            client.patch(
-                f"{settings.API_V1_STR}/users/{outsider.id}",
+        try:
+            list_response = client.get(
+                f"{settings.API_V1_STR}/users",
                 headers=headers,
-                json={"full_name": "must-not-update"},
-            ).status_code
-            == 403
-        )
-        assert (
-            client.delete(
-                f"{settings.API_V1_STR}/users/{outsider.id}", headers=headers
-            ).status_code
-            == 403
-        )
-    finally:
-        for user in [manager, peer, outsider]:
-            db.delete(user)
-        db.commit()
-        db.delete(role)
-        db.commit()
-        db.delete(department)
-        db.delete(other_department)
-        db.commit()
+                params={"page_size": 100},
+            )
+            assert list_response.status_code == 200
+            visible_ids = {user["id"] for user in list_response.json()["items"]}
+            assert str(manager.id) in visible_ids
+            assert str(peer.id) in visible_ids
+            assert str(outsider.id) not in visible_ids
+
+            export_response = client.get(
+                f"{settings.API_V1_STR}/users/export", headers=headers
+            )
+            assert export_response.status_code == 200
+            assert peer.email in export_response.text
+            assert outsider.email not in export_response.text
+
+            assert (
+                client.get(
+                    f"{settings.API_V1_STR}/users/{peer.id}", headers=headers
+                ).status_code
+                == 200
+            )
+            assert (
+                client.get(
+                    f"{settings.API_V1_STR}/users/{outsider.id}", headers=headers
+                ).status_code
+                == 403
+            )
+            assert (
+                client.patch(
+                    f"{settings.API_V1_STR}/users/{outsider.id}",
+                    headers=headers,
+                    json={"full_name": "must-not-update"},
+                ).status_code
+                == 403
+            )
+            assert (
+                client.delete(
+                    f"{settings.API_V1_STR}/users/{outsider.id}", headers=headers
+                ).status_code
+                == 403
+            )
+        finally:
+            for user in [manager, peer, outsider]:
+                db.delete(user)
+            db.commit()
+            db.delete(role)
+            db.commit()
+            db.delete(department)
+            db.delete(other_department)
+            db.commit()
 
 
 def test_menu_parent_cannot_be_descendant(

@@ -64,9 +64,10 @@ def test_users_and_roles_are_isolated_between_tenants(
         code=role_code,
         name="Other tenant role",
     )
-    db.add(tenant_role)
-    db.commit()
-    db.refresh(tenant_role)
+    with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+        db.add(tenant_role)
+        db.commit()
+        db.refresh(tenant_role)
     tenant_user = crud.create_user(
         session=db,
         user_create=UserCreate(email=random_email(), password=random_lower_string()),
@@ -125,24 +126,26 @@ def test_users_and_roles_are_isolated_between_tenants(
         )
         assert assignment_response.status_code == 400
 
-        db.add(
-            UserRole(
-                user_id=default_user.id,
-                role_id=tenant_role.id,
-                tenant_id=tenant.id,
+        with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+            db.add(
+                UserRole(
+                    user_id=default_user.id,
+                    role_id=tenant_role.id,
+                    tenant_id=tenant.id,
+                )
             )
-        )
-        try:
-            db.commit()
-            raise AssertionError("Cross-tenant role binding unexpectedly succeeded")
-        except IntegrityError:
-            db.rollback()
+            try:
+                db.commit()
+                raise AssertionError("Cross-tenant role binding unexpectedly succeeded")
+            except IntegrityError:
+                db.rollback()
     finally:
         db.delete(default_user)
         db.delete(tenant_user)
         db.commit()
-        db.delete(tenant_role)
-        db.commit()
+        with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+            db.delete(tenant_role)
+            db.commit()
         db.delete(tenant)
         db.commit()
         delete_default_role = client.delete(
@@ -280,18 +283,19 @@ def test_organization_resources_are_isolated_between_tenants(
             == 400
         )
 
-        db.add(
-            UserPost(
-                user_id=current_user["id"],
-                post_id=default_post_id,
-                tenant_id=tenant_id,
+        with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+            db.add(
+                UserPost(
+                    user_id=current_user["id"],
+                    post_id=default_post_id,
+                    tenant_id=tenant_id,
+                )
             )
-        )
-        try:
-            db.commit()
-            raise AssertionError("Cross-tenant post binding unexpectedly succeeded")
-        except IntegrityError:
-            db.rollback()
+            try:
+                db.commit()
+                raise AssertionError("Cross-tenant post binding unexpectedly succeeded")
+            except IntegrityError:
+                db.rollback()
 
         switch_back_response = client.post(
             f"{settings.API_V1_STR}/tenants/switch",
@@ -406,9 +410,10 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             openid=shared_social_openid,
             social_client_id=uuid.UUID(default_social_client_id),
         )
-        db.add(default_social_user)
-        db.commit()
-        db.refresh(default_social_user)
+        with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID, privileged=True):
+            db.add(default_social_user)
+            db.commit()
+            db.refresh(default_social_user)
         social_user_ids.append(default_social_user.id)
 
         tenant_response = client.post(
@@ -552,9 +557,10 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             openid=shared_social_openid,
             social_client_id=uuid.UUID(tenant_social_client_id),
         )
-        db.add(tenant_social_user)
-        db.commit()
-        db.refresh(tenant_social_user)
+        with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+            db.add(tenant_social_user)
+            db.commit()
+            db.refresh(tenant_social_user)
         social_user_ids.append(tenant_social_user.id)
 
         tenant_social_clients_response = client.get(
@@ -625,7 +631,7 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             db.exec(delete(OAuth2Client).where(OAuth2Client.id.in_(oauth_client_ids)))
         db.commit()
         if tenant_id is not None:
-            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+            with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
                 db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
                 db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
                 db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
@@ -907,7 +913,7 @@ def test_files_messages_channels_and_logs_are_isolated_between_tenants(
             db.exec(delete(MailAccount).where(MailAccount.id.in_(mail_account_ids)))
         db.commit()
         if tenant_id is not None:
-            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+            with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
                 db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
                 db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
                 db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))

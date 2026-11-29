@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, delete, select
@@ -448,19 +450,20 @@ def test_dictionaries_and_settings_are_isolated_between_tenants(
             == 400
         )
 
-        db.add(
-            DictionaryItem(
-                tenant_id=tenant_id,
-                type_id=default_type_id,
-                label="Invalid tenant binding",
-                value="invalid",
+        with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+            db.add(
+                DictionaryItem(
+                    tenant_id=tenant_id,
+                    type_id=default_type_id,
+                    label="Invalid tenant binding",
+                    value="invalid",
+                )
             )
-        )
-        try:
-            db.commit()
-            raise AssertionError("Cross-tenant dictionary item unexpectedly succeeded")
-        except IntegrityError:
-            db.rollback()
+            try:
+                db.commit()
+                raise AssertionError("Cross-tenant dictionary item unexpectedly succeeded")
+            except IntegrityError:
+                db.rollback()
 
         tenant_name = f"Tenant Name {random_lower_string()}"
         update_setting_response = client.patch(
@@ -513,33 +516,24 @@ def test_dictionaries_and_settings_are_isolated_between_tenants(
             "active",
             "inactive",
         }
-        assert (
-            len(
-                db.exec(
+        # Count each tenant independently under the same RLS policy as the API.
+        for scoped_tenant in (DEFAULT_TENANT_ID, uuid.UUID(tenant_id)):
+            with PlatformTenantUnitOfWork(db, scoped_tenant, privileged=True):
+                assert len(db.exec(
                     select(DictionaryType).where(DictionaryType.code == dictionary_code)
-                ).all()
-            )
-            == 2
-        )
-        assert (
-            len(
-                db.exec(
-                    select(SystemSetting).where(
-                        SystemSetting.key == "system.name",
-                        SystemSetting.tenant_id.in_([DEFAULT_TENANT_ID, tenant_id]),
-                    )
-                ).all()
-            )
-            == 2
-        )
+                ).all()) == 1
+                assert len(db.exec(
+                    select(SystemSetting).where(SystemSetting.key == "system.name")
+                ).all()) == 1
     finally:
         db.rollback()
-        if default_item_id is not None:
-            db.exec(delete(DictionaryItem).where(DictionaryItem.id == default_item_id))
-        if default_type_id is not None:
-            db.exec(delete(DictionaryType).where(DictionaryType.id == default_type_id))
+        with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+            if default_item_id is not None:
+                db.exec(delete(DictionaryItem).where(DictionaryItem.id == default_item_id))
+            if default_type_id is not None:
+                db.exec(delete(DictionaryType).where(DictionaryType.id == default_type_id))
         if tenant_id is not None:
-            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+            with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
                 db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
                 db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
                 db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
