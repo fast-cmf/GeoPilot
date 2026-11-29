@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.modules.contracts import ModuleDefinition
 from app.modules.erp.module import definition as erp_definition
+from app.modules.geo.module import definition as geo_definition
 from app.modules.items.module import definition as items_definition
 from app.modules.platform import definition as platform_definition
 
@@ -11,6 +12,7 @@ MODULE_DEFINITIONS: dict[str, ModuleDefinition] = {
     platform_definition.code: platform_definition,
     items_definition.code: items_definition,
     erp_definition.code: erp_definition,
+    geo_definition.code: geo_definition,
 }
 
 
