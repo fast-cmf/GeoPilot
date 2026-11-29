@@ -838,7 +838,7 @@ def test_tenant_plan_menu_authorization_and_sync(
             select(Menu).where(Menu.permission_code == "dashboard:view")
         ).one()
         item_menu = db.exec(
-            select(Menu).where(Menu.permission_code == "business:item:list")
+            select(Menu).where(Menu.permission_code == "personal:message:list")
         ).one()
         platform_menu = db.exec(
             select(Menu).where(Menu.permission_code == "platform:tenant:list")
