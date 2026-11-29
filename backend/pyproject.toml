@@ -17,15 +17,25 @@ dependencies = [
     "sqlmodel>=0.0.39,<1.0.0",
     "pydantic-settings<3.0.0,>=2.2.1",
     "sentry-sdk[fastapi]>=2.0.0,<3.0.0",
-    "pyjwt<3.0.0,>=2.13.0",
+    "pyjwt<3.0.0,>=2.14.0",
     "pwdlib[argon2,bcrypt]>=0.3.0",
     "boto3>=1.40.0,<2.0.0",
     "redis>=6.4.0,<7.0.0",
-    "cryptography>=46.0.0,<47.0.0",
+    "cryptography>=50.0.0,<51.0.0",
     "pyotp>=2.9.0,<3.0.0",
     "prometheus-client>=0.23.0,<1.0.0",
-    "pillow>=11.0.0,<13.0.0",
+    "pillow>=13.0.0,<14.0.0",
     "pyyaml>=6.0.3,<7.0.0",
+]
+
+# Minimum patched versions required by the release image security gate.
+# Constraints do not introduce new runtime dependencies.
+[tool.uv]
+constraint-dependencies = [
+    "anyio>=4.14.2",
+    "certifi>=2026.10.18",
+    "dnspython>=2.9.2",
+    "urllib3>=2.8.0",
 ]
 
 [dependency-groups]

@@ -54,6 +54,26 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
 
+      - name: Verify dependency lock (produce candidate on drift)
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          if ! uv lock --check; then
+            uv lock
+            echo "Generated lock candidate blob:"
+            git hash-object uv.lock
+            git diff --no-color --no-ext-diff -- uv.lock
+            echo "::error::Review and commit the generated uv.lock; locked installation remains mandatory."
+            exit 1
+          fi
+
+      - name: Upload dependency lock candidate
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-lock-candidate
+          path: backend/uv.lock
+
       - name: Install dependencies
         working-directory: backend
         run: uv sync --locked
