@@ -50,7 +50,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        BUILD_MANIFEST: artifacts/${APP_EDITION:-suite}/build-manifest.json
+        BUILD_MANIFEST: artifacts/${APP_EDITION:-geo}/build-manifest.json
     depends_on:
       db:
         condition: service_healthy
@@ -62,14 +62,14 @@ services:
       APP_RUNTIME_DB_USER: ${APP_RUNTIME_DB_USER?Variable not set}
       APP_RUNTIME_DB_PASSWORD: ${APP_RUNTIME_DB_PASSWORD?Variable not set}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      APP_EDITION: ${APP_EDITION:-suite}
+      APP_EDITION: ${APP_EDITION:-geo}
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        BUILD_MANIFEST: artifacts/${APP_EDITION:-suite}/build-manifest.json
+        BUILD_MANIFEST: artifacts/${APP_EDITION:-geo}/build-manifest.json
     restart: unless-stopped
     depends_on:
       db:
@@ -83,7 +83,7 @@ services:
       POSTGRES_USER: ${APP_RUNTIME_DB_USER?Variable not set}
       POSTGRES_PASSWORD: ${APP_RUNTIME_DB_PASSWORD?Variable not set}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      APP_EDITION: ${APP_EDITION:-suite}
+      APP_EDITION: ${APP_EDITION:-geo}
     volumes:
       - app-uploads:/app/backend/uploads
     healthcheck:
@@ -103,7 +103,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        BUILD_MANIFEST: artifacts/${APP_EDITION:-suite}/build-manifest.json
+        BUILD_MANIFEST: artifacts/${APP_EDITION:-geo}/build-manifest.json
     restart: unless-stopped
     depends_on:
       db:
@@ -118,14 +118,14 @@ services:
       POSTGRES_USER: ${APP_RUNTIME_DB_USER?Variable not set}
       POSTGRES_PASSWORD: ${APP_RUNTIME_DB_PASSWORD?Variable not set}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      APP_EDITION: ${APP_EDITION:-suite}
+      APP_EDITION: ${APP_EDITION:-geo}
 
   schedule-worker:
     build:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        BUILD_MANIFEST: artifacts/${APP_EDITION:-suite}/build-manifest.json
+        BUILD_MANIFEST: artifacts/${APP_EDITION:-geo}/build-manifest.json
     restart: unless-stopped
     depends_on:
       db:
@@ -140,7 +140,7 @@ services:
       POSTGRES_USER: ${APP_RUNTIME_DB_USER?Variable not set}
       POSTGRES_PASSWORD: ${APP_RUNTIME_DB_PASSWORD?Variable not set}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      APP_EDITION: ${APP_EDITION:-suite}
+      APP_EDITION: ${APP_EDITION:-geo}
 
   frontend:
     build:
