@@ -109,6 +109,22 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/api/routes/test_dashboard.py
+          tests/api/routes/test_notices.py
+          tests/api/routes/test_oauth2_protocol.py
+          tests/api/routes/test_posts.py
+          tests/api/routes/test_rbac.py
+          tests/api/routes/test_site_messages.py
+          tests/api/routes/test_slider_captcha.py
+          tests/api/routes/test_system_config.py
+          tests/api/routes/test_tenancy.py
+          tests/api/routes/test_utils.py
+          tests/core/test_enterprise_oidc.py
+          tests/crud/test_user.py
+          tests/platform/test_bootstrap.py
+          tests/platform/test_sensitive_values.py
+          tests/scripts/test_backend_pre_start.py
+          tests/scripts/test_test_pre_start.py
 
       - name: Test
         working-directory: backend
@@ -127,3 +143,19 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/api/routes/test_dashboard.py
+          tests/api/routes/test_notices.py
+          tests/api/routes/test_oauth2_protocol.py
+          tests/api/routes/test_posts.py
+          tests/api/routes/test_rbac.py
+          tests/api/routes/test_site_messages.py
+          tests/api/routes/test_slider_captcha.py
+          tests/api/routes/test_system_config.py
+          tests/api/routes/test_tenancy.py
+          tests/api/routes/test_utils.py
+          tests/core/test_enterprise_oidc.py
+          tests/crud/test_user.py
+          tests/platform/test_bootstrap.py
+          tests/platform/test_sensitive_values.py
+          tests/scripts/test_backend_pre_start.py
+          tests/scripts/test_test_pre_start.py

@@ -17,6 +17,7 @@ from app.models import (
     UserCreate,
     UserRole,
 )
+from app.modules.access import get_runtime_manifest
 from app.modules.erp.module import definition as erp_definition
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_lower_string
@@ -48,7 +49,10 @@ def test_erp_module_permissions_are_seeded(db: Session) -> None:
         if permission
     }
 
-    assert set(erp_definition.menus) <= seeded_permissions
+    if any(module.code == "erp" for module in get_runtime_manifest().modules):
+        assert set(erp_definition.menus) <= seeded_permissions
+    else:
+        assert not set(erp_definition.menus).intersection(seeded_permissions)
 
 
 def test_seeded_menu_components_exist(db: Session) -> None:
@@ -111,6 +115,10 @@ def test_erp_menu_hierarchy_matches_the_product_navigation(db: Session) -> None:
         for menu in db.exec(select(Menu)).all()
         if menu.route_path is not None
     }
+
+    if not any(module.code == "erp" for module in get_runtime_manifest().modules):
+        assert not any(path == "/erp" or path.startswith("/erp/") for path in menus)
+        return
 
     erp = menus["/erp"]
     assert erp.title == "ERP 系统"
@@ -672,7 +680,7 @@ def test_menu_parent_cannot_be_descendant(
             "parent_id": root["id"],
             "route_path": f"/child-{random_lower_string()}",
             "route_name": f"Child{random_lower_string()}",
-            "component": "#/views/items/index.vue",
+            "component": "#/views/dashboard/analytics/index.vue",
             "sort": 901,
         },
     )
