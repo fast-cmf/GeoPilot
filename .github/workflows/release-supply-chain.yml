@@ -167,7 +167,7 @@ jobs:
             --output "cyclonedx-json=artifacts/${{ matrix.edition }}/sbom/frontend.cdx.json"
 
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           exit-code: '1'
           ignore-unfixed: true
@@ -175,7 +175,7 @@ jobs:
           severity: HIGH,CRITICAL
 
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           exit-code: '1'
           ignore-unfixed: true

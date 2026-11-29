@@ -321,8 +321,12 @@ def bind_role_menus(*, session: Session, role: Role, menus: list[Menu]) -> None:
 
 def replace_role_menus(*, session: Session, role: Role, menus: list[Menu]) -> None:
     session.exec(delete(RoleMenu).where(RoleMenu.role_id == role.id))
+    menu_ids: set[uuid.UUID] = set()
     for menu in menus:
+        if menu.id in menu_ids:
+            continue
         session.add(RoleMenu(role_id=role.id, menu_id=menu.id))
+        menu_ids.add(menu.id)
 
 
 def sync_tenant_plan_role_menus(*, session: Session, tenant: Tenant) -> bool:

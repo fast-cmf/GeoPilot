@@ -8,9 +8,25 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      APP_EDITION: suite
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Generate Suite build manifest
+        working-directory: backend
+        run: uv run python -m app.modules.generate_manifest --edition suite --output ../artifacts/suite/build-manifest.json
 
       - name: Prepare environment
         run: cp .env.example .env

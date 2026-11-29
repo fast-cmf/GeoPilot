@@ -5,6 +5,7 @@ from app.platform.bootstrap import init_db
 from app.platform.bootstrap_rbac import (
     bind_role_menus,
     ensure_default_tenant_plan_menus,
+    replace_role_menus,
 )
 from app.platform.core.authorization_models import Menu, Role, RoleMenu
 from app.platform.core.tenancy_models import TenantPlan, TenantPlanMenu
@@ -40,6 +41,15 @@ def test_bootstrap_menu_bindings_deduplicate_repeated_menu_objects() -> None:
         if isinstance(call.args[0], RoleMenu)
     ]
     assert len(role_bindings) == 1
+
+    session.reset_mock()
+    replace_role_menus(session=session, role=role, menus=[menu, menu])
+    replaced_role_bindings = [
+        call.args[0]
+        for call in session.add.call_args_list
+        if isinstance(call.args[0], RoleMenu)
+    ]
+    assert len(replaced_role_bindings) == 1
 
 
 def test_init_db_invalidates_access_caches(db, monkeypatch) -> None:

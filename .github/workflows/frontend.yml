@@ -90,6 +90,18 @@ jobs:
       - name: Generate Suite edition clients
         run: pnpm generate:api -- --edition suite
 
+      - name: Upload generated API clients for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-api-clients
+          if-no-files-found: warn
+          path: |
+            frontend/apps/web-antd/src/api/generated
+            frontend/apps/web-antd/src/modules/*/api/generated
+            frontend/apps/web-antd/src/modules/build-manifest.ts
+            frontend/apps/web-antd/src/router/generated-module-pages.ts
+
       - name: Check generated client and edition registry drift
         run: >-
           git diff --exit-code --
