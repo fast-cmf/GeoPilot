@@ -16,6 +16,7 @@ from app.models import (
     UserRole,
     UserSession,
 )
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from tests.utils.utils import get_superuser_token_headers, random_lower_string
 
 
@@ -538,15 +539,16 @@ def test_dictionaries_and_settings_are_isolated_between_tenants(
         if default_type_id is not None:
             db.exec(delete(DictionaryType).where(DictionaryType.id == default_type_id))
         if tenant_id is not None:
-            db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
-            db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
-            db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
-            db.exec(
-                delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
-            )
-            for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
-                db.delete(role)
-            db.commit()
+            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
+                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
+                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
+                db.exec(
+                    delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
+                )
+                for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
+                    db.delete(role)
+                db.commit()
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
                 db.delete(tenant)

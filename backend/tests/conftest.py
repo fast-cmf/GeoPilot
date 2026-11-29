@@ -90,6 +90,16 @@ def db() -> Generator[Session]:
         session.commit()
 
 
+@pytest.fixture(autouse=True)
+def rollback_failed_test_transaction(request: pytest.FixtureRequest) -> Generator[None]:
+    """Do not let a failed test poison the shared integration session."""
+    yield
+    if "db" in request.fixturenames:
+        session = request.getfixturevalue("db")
+        if not session.is_active:
+            session.rollback()
+
+
 @pytest.fixture(scope="module")
 def client(db: Session) -> Generator[TestClient]:
     _ = db  # Ensure database initialization precedes application lifespan startup.

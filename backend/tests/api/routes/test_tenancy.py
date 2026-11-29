@@ -29,6 +29,7 @@ from app.models import (
     UserRole,
     UserSession,
 )
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from app.storage import delete_stored_file
 from tests.utils.utils import (
     get_superuser_token_headers,
@@ -321,19 +322,20 @@ def test_organization_resources_are_isolated_between_tenants(
         if tenant_id is not None:
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
-                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant.id))
-                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant.id))
-                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant.id))
-                db.exec(
-                    delete(TenantMembership).where(
-                        TenantMembership.tenant_id == tenant.id
+                with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+                    db.exec(delete(UserSession).where(UserSession.tenant_id == tenant.id))
+                    db.exec(delete(UserPost).where(UserPost.tenant_id == tenant.id))
+                    db.exec(delete(UserRole).where(UserRole.tenant_id == tenant.id))
+                    db.exec(
+                        delete(TenantMembership).where(
+                            TenantMembership.tenant_id == tenant.id
+                        )
                     )
-                )
-                for role in db.exec(
-                    select(Role).where(Role.tenant_id == tenant.id)
-                ).all():
-                    db.delete(role)
-                db.commit()
+                    for role in db.exec(
+                        select(Role).where(Role.tenant_id == tenant.id)
+                    ).all():
+                        db.delete(role)
+                    db.commit()
                 db.delete(tenant)
                 db.commit()
 
@@ -623,15 +625,16 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             db.exec(delete(OAuth2Client).where(OAuth2Client.id.in_(oauth_client_ids)))
         db.commit()
         if tenant_id is not None:
-            db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
-            db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
-            db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
-            db.exec(
-                delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
-            )
-            for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
-                db.delete(role)
-            db.commit()
+            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
+                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
+                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
+                db.exec(
+                    delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
+                )
+                for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
+                    db.delete(role)
+                db.commit()
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
                 db.delete(tenant)
@@ -904,15 +907,16 @@ def test_files_messages_channels_and_logs_are_isolated_between_tenants(
             db.exec(delete(MailAccount).where(MailAccount.id.in_(mail_account_ids)))
         db.commit()
         if tenant_id is not None:
-            db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
-            db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
-            db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
-            db.exec(
-                delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
-            )
-            for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
-                db.delete(role)
-            db.commit()
+            with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
+                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
+                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
+                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
+                db.exec(
+                    delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
+                )
+                for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
+                    db.delete(role)
+                db.commit()
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
                 db.delete(tenant)
