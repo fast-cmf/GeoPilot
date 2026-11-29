@@ -921,6 +921,54 @@ def seed_menus(*, session: Session) -> list[Menu]:
         permission_code="erp:audit:list",
         sort=40,
     )
+    geo = ensure_menu(
+        session=session, title="GEO 管理", type="directory", route_path="/geo",
+        route_name="Geo", icon="lucide:chart-no-axes-combined",
+        permission_code="geo:menu:root", sort=35,
+    )
+    geo_dashboard = ensure_menu(
+        session=session, title="GEO 总览", type="menu", parent_id=geo.id,
+        route_path="/geo/dashboard", route_name="GeoDashboard",
+        component="#/modules/geo/views/dashboard/index.vue",
+        icon="lucide:layout-dashboard", permission_code="geo:dashboard:read", sort=1,
+    )
+    geo_brands = ensure_menu(
+        session=session, title="品牌管理", type="menu", parent_id=geo.id,
+        route_path="/geo/brands", route_name="GeoBrands",
+        component="#/modules/geo/views/brands/index.vue",
+        icon="lucide:badge-check", permission_code="geo:brand:list", sort=10,
+    )
+    geo_competitors = ensure_menu(
+        session=session, title="竞品管理", type="menu", parent_id=geo.id,
+        route_path="/geo/competitors", route_name="GeoCompetitors",
+        component="#/modules/geo/views/competitors/index.vue",
+        icon="lucide:users", permission_code="geo:competitor:list", sort=20,
+    )
+    geo_prompts = ensure_menu(
+        session=session, title="监测问题库", type="menu", parent_id=geo.id,
+        route_path="/geo/prompts", route_name="GeoPrompts",
+        component="#/modules/geo/views/prompts/index.vue",
+        icon="lucide:messages-square", permission_code="geo:prompt:list", sort=30,
+    )
+    geo_providers = ensure_menu(
+        session=session, title="AI 模型连接", type="menu", parent_id=geo.id,
+        route_path="/geo/providers", route_name="GeoProviders",
+        component="#/modules/geo/views/providers/index.vue",
+        icon="lucide:brain-circuit", permission_code="geo:provider:list", sort=40,
+    )
+    geo_runs = ensure_menu(
+        session=session, title="监测记录", type="menu", parent_id=geo.id,
+        route_path="/geo/runs", route_name="GeoRuns",
+        component="#/modules/geo/views/runs/index.vue",
+        icon="lucide:activity", permission_code="geo:run:list", sort=50,
+    )
+    geo_reports = ensure_menu(
+        session=session, title="分析报告", type="menu", parent_id=geo.id,
+        route_path="/geo/reports", route_name="GeoReports",
+        component="#/modules/geo/views/reports/index.vue",
+        icon="lucide:file-chart-column", permission_code="geo:report:list", sort=60,
+    )
+
     button_permissions = [
         (tenants.id, "新增租户", "platform:tenant:create", 6),
         (tenants.id, "编辑租户", "platform:tenant:update", 7),
@@ -1128,6 +1176,18 @@ def seed_menus(*, session: Session) -> list[Menu]:
         (erp_products.id, "编辑商品", "erp:product:update", 22),
         (erp_products.id, "删除商品", "erp:product:delete", 23),
         (erp_products.id, "导出商品", "erp:product:export", 24),
+        (geo_brands.id, "新增品牌", "geo:brand:create", 201),
+        (geo_brands.id, "编辑品牌", "geo:brand:update", 202),
+        (geo_brands.id, "归档品牌", "geo:brand:delete", 203),
+        (geo_competitors.id, "新增竞品", "geo:competitor:create", 211),
+        (geo_competitors.id, "编辑竞品", "geo:competitor:update", 212),
+        (geo_competitors.id, "归档竞品", "geo:competitor:delete", 213),
+        (geo_prompts.id, "新增监测问题", "geo:prompt:create", 221),
+        (geo_prompts.id, "编辑监测问题", "geo:prompt:update", 222),
+        (geo_prompts.id, "停用监测问题", "geo:prompt:delete", 223),
+        (geo_providers.id, "新增模型连接", "geo:provider:create", 231),
+        (geo_providers.id, "编辑模型连接", "geo:provider:update", 232),
+        (geo_providers.id, "停用模型连接", "geo:provider:delete", 233),
     ]
     buttons = [
         ensure_menu(
@@ -1213,6 +1273,14 @@ def seed_menus(*, session: Session) -> list[Menu]:
         erp_stock_other_out,
         erp_stock_move,
         erp_stock_check,
+        geo,
+        geo_dashboard,
+        geo_brands,
+        geo_competitors,
+        geo_prompts,
+        geo_providers,
+        geo_runs,
+        geo_reports,
         *buttons,
     ]
 
