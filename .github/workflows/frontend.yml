@@ -176,6 +176,8 @@ jobs:
           python-version: '3.14'
 
       - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
 
       - uses: pnpm/action-setup@v4
         with:
@@ -214,7 +216,8 @@ jobs:
       - name: Start backend
         working-directory: backend
         run: |
-          uv run fastapi run app/main.py --host 127.0.0.1 --port 8000 > ../backend-e2e.log 2>&1 &
+          # Invoke the locked virtualenv directly so uv does not retain a cache lock.
+          .venv/bin/fastapi run app/main.py --host 127.0.0.1 --port 8000 > ../backend-e2e.log 2>&1 &
 
       - name: Wait for backend health
         run: |

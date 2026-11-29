@@ -31,7 +31,10 @@ RUN printf 'VITE_GLOB_API_URL=%s\n' "$VITE_GLOB_API_URL" > .env.production \
     && printf 'VITE_GLOB_API_URL=%s\n' "$VITE_GLOB_API_URL" > apps/web-antd/.env.production \
     && pnpm -F @vben/web-antd run build
 
-FROM nginx:1.27-alpine AS production
+FROM nginx:stable-alpine AS production
+
+# Apply all available security updates from the image's Alpine repositories.
+RUN apk upgrade --no-cache
 
 COPY ./frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web-antd/dist /usr/share/nginx/html
