@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     FRONTEND_HOST: str = "http://localhost:5173"
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
-    APP_EDITION: str = "suite"
+    APP_EDITION: str = "geo"
     BUILD_MANIFEST_PATH: Path | None = None
 
     BACKEND_CORS_ORIGINS: Annotated[
