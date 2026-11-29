@@ -38,13 +38,13 @@ jobs:
         run: docker compose -f compose.yml build
 
       - name: Start infrastructure
-        run: docker compose -f compose.yml up -d --no-build db mailcatcher adminer
+        run: docker compose -f compose.yml up -d --no-build db redis mailcatcher adminer
 
       - name: Run prestart
-        run: docker compose -f compose.yml up --no-build prestart
+        run: docker compose -f compose.yml up --no-build --exit-code-from prestart prestart
 
       - name: Start application
-        run: docker compose -f compose.yml up -d --no-build --no-deps backend frontend
+        run: docker compose -f compose.yml up -d --no-build backend frontend
 
       - name: Wait for backend health
         run: |
