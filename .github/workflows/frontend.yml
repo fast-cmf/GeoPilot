@@ -231,7 +231,7 @@ jobs:
         env:
           E2E_API_URL: http://127.0.0.1:8000/api/v1
           E2E_BASE_URL: http://127.0.0.1:5173
-        run: pnpm --dir frontend -F @vben/web-antd run test:e2e --grep-invert 'tenant switching keeps Items isolated|Items'
+        run: pnpm --dir frontend -F @vben/web-antd run test:e2e
 
       - name: Show backend log on failure
         if: failure()
