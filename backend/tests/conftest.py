@@ -17,6 +17,7 @@ from app.models import (
     TenantPlanModule,
     User,
 )
+from app.modules.access import get_runtime_manifest
 from app.modules.items.infrastructure.models import Item
 from app.platform.bootstrap import init_db
 from tests.utils.user import authentication_token_from_email
@@ -67,7 +68,11 @@ def ensure_test_items_entitlement(session: Session) -> None:
 def db() -> Generator[Session]:
     with Session(engine) as session:
         init_db(session)
-        ensure_test_items_entitlement(session)
+        items_enabled = any(
+            module.code == "items" for module in get_runtime_manifest().modules
+        )
+        if items_enabled:
+            ensure_test_items_entitlement(session)
         cleanup_test_dictionaries(session)
         session.execute(delete(EventDelivery))
         session.execute(delete(InboxReceipt))
@@ -78,8 +83,8 @@ def db() -> Generator[Session]:
         session.execute(delete(EventDelivery))
         session.execute(delete(InboxReceipt))
         session.execute(delete(OutboxEvent))
-        statement = delete(Item)
-        session.execute(statement)
+        if items_enabled:
+            session.execute(delete(Item))
         statement = delete(User).where(User.email != settings.FIRST_SUPERUSER)
         session.execute(statement)
         session.commit()
