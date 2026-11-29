@@ -47,7 +47,7 @@ if (releaseBuild) {
     encoding: 'utf8',
   }).trim();
   if (status) {
-    throw new Error('--release requires a clean Git worktree');
+    throw new Error(`--release requires a clean Git worktree:\n${status}`);
   }
 }
 
