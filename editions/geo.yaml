@@ -1,0 +1,4 @@
+name: geo
+modules:
+  - platform
+  - geo
