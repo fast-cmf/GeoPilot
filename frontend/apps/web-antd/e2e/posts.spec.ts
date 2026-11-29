@@ -3,13 +3,13 @@ import { expect, test } from '@playwright/test';
 import {
   apiBaseURL,
   confirmDeleteDialog,
-  getApiToken,
+  getApiTokenViaBrowser,
   loginAsAdmin,
   uniqueName,
 } from './helpers';
 
 test('admin can manage posts', async ({ page, request }) => {
-  const adminToken = await getApiToken(request);
+  const adminToken = await getApiTokenViaBrowser(page);
   const postCode = uniqueName('e2e-post');
   const postName = `岗位-${postCode}`;
   let postId: string | undefined;
