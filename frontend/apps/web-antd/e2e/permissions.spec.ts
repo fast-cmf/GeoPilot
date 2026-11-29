@@ -4,7 +4,7 @@ import {
   apiBaseURL,
   createUserByApi,
   deleteUserByApi,
-  getApiToken,
+  getApiTokenViaBrowser,
   loginAs,
   uniqueName,
 } from './helpers';
@@ -13,7 +13,7 @@ test('limited user cannot see protected menus or call protected APIs', async ({
   page,
   request,
 }) => {
-  const adminToken = await getApiToken(request);
+  const adminToken = await getApiTokenViaBrowser(page);
   const password = 'changethis';
   const email = `${uniqueName('e2e-limited')}@example.com`;
   const user = await createUserByApi(request, adminToken, {
@@ -26,7 +26,7 @@ test('limited user cannot see protected menus or call protected APIs', async ({
   });
 
   try {
-    const limitedToken = await getApiToken(request, email, password);
+    const limitedToken = await getApiTokenViaBrowser(page, email, password);
     const forbidden = await request.get(`${apiBaseURL}/users`, {
       headers: {
         Authorization: `Bearer ${limitedToken}`,
