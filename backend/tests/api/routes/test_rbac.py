@@ -320,6 +320,8 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
     db.commit()
     with PlatformTenantUnitOfWork(db, default_tenant.id):
         db.add(local_department)
+        db.flush()
+        local_department_id = local_department.id
         db.commit()
     other_department = Department(
         tenant_id=other_tenant.id,
@@ -328,6 +330,8 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
     )
     with PlatformTenantUnitOfWork(db, other_tenant.id, privileged=True):
         db.add(other_department)
+        db.flush()
+        other_department_id = other_department.id
         db.commit()
 
     role_id: str | None = None
@@ -339,19 +343,19 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
                 "code": f"custom_scope_{suffix}",
                 "name": "Custom scope role",
                 "data_scope": "custom",
-                "custom_department_ids": [str(local_department.id)],
+                "custom_department_ids": [str(local_department_id)],
             },
         )
         assert create_response.status_code == 200
         role = create_response.json()
         role_id = role["id"]
         assert role["data_scope"] == "custom"
-        assert role["custom_department_ids"] == [str(local_department.id)]
+        assert role["custom_department_ids"] == [str(local_department_id)]
 
         invalid_response = client.patch(
             f"{settings.API_V1_STR}/roles/{role_id}",
             headers=superuser_token_headers,
-            json={"custom_department_ids": [str(other_department.id)]},
+            json={"custom_department_ids": [str(other_department_id)]},
         )
         assert invalid_response.status_code == 400
 
@@ -361,7 +365,7 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
         )
         assert read_response.status_code == 200
         assert read_response.json()["custom_department_ids"] == [
-            str(local_department.id)
+            str(local_department_id)
         ]
     finally:
         if role_id is not None:
@@ -373,9 +377,13 @@ def test_role_custom_departments_reject_cross_tenant_bindings(
                 == 204
             )
         with PlatformTenantUnitOfWork(db, default_tenant.id):
+            local_department = db.get(Department, local_department_id)
+            assert local_department is not None
             db.delete(local_department)
             db.commit()
         with PlatformTenantUnitOfWork(db, other_tenant.id, privileged=True):
+            other_department = db.get(Department, other_department_id)
+            assert other_department is not None
             db.delete(other_department)
             db.commit()
         db.delete(other_tenant)

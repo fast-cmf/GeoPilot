@@ -453,8 +453,8 @@ def test_dictionaries_and_settings_are_isolated_between_tenants(
         with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
             db.add(
                 DictionaryItem(
-                    tenant_id=tenant_id,
-                    type_id=default_type_id,
+                    tenant_id=uuid.UUID(tenant_id),
+                    type_id=uuid.UUID(default_type_id),
                     label="Invalid tenant binding",
                     value="invalid",
                 )
@@ -532,6 +532,7 @@ def test_dictionaries_and_settings_are_isolated_between_tenants(
                 db.exec(delete(DictionaryItem).where(DictionaryItem.id == default_item_id))
             if default_type_id is not None:
                 db.exec(delete(DictionaryType).where(DictionaryType.id == default_type_id))
+            db.commit()
         if tenant_id is not None:
             with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
                 db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))

@@ -66,8 +66,9 @@ def test_users_and_roles_are_isolated_between_tenants(
     )
     with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
         db.add(tenant_role)
+        db.flush()
+        tenant_role_id = tenant_role.id
         db.commit()
-        db.refresh(tenant_role)
     tenant_user = crud.create_user(
         session=db,
         user_create=UserCreate(email=random_email(), password=random_lower_string()),
@@ -84,12 +85,12 @@ def test_users_and_roles_are_isolated_between_tenants(
             headers=superuser_token_headers,
         )
         assert roles_response.status_code == 200
-        assert str(tenant_role.id) not in {
+        assert str(tenant_role_id) not in {
             role["id"] for role in roles_response.json()["items"]
         }
         assert (
             client.get(
-                f"{settings.API_V1_STR}/roles/{tenant_role.id}",
+                f"{settings.API_V1_STR}/roles/{tenant_role_id}",
                 headers=superuser_token_headers,
             ).status_code
             == 404
@@ -122,7 +123,7 @@ def test_users_and_roles_are_isolated_between_tenants(
         assignment_response = client.put(
             f"{settings.API_V1_STR}/users/{default_user.id}/roles",
             headers=superuser_token_headers,
-            json={"role_ids": [str(tenant_role.id)]},
+            json={"role_ids": [str(tenant_role_id)]},
         )
         assert assignment_response.status_code == 400
 
@@ -130,7 +131,7 @@ def test_users_and_roles_are_isolated_between_tenants(
             db.add(
                 UserRole(
                     user_id=default_user.id,
-                    role_id=tenant_role.id,
+                    role_id=tenant_role_id,
                     tenant_id=tenant.id,
                 )
             )
@@ -144,6 +145,8 @@ def test_users_and_roles_are_isolated_between_tenants(
         db.delete(tenant_user)
         db.commit()
         with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+            tenant_role = db.get(Role, tenant_role_id)
+            assert tenant_role is not None
             db.delete(tenant_role)
             db.commit()
         db.delete(tenant)
@@ -286,9 +289,9 @@ def test_organization_resources_are_isolated_between_tenants(
         with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
             db.add(
                 UserPost(
-                    user_id=current_user["id"],
-                    post_id=default_post_id,
-                    tenant_id=tenant_id,
+                    user_id=uuid.UUID(current_user["id"]),
+                    post_id=uuid.UUID(default_post_id),
+                    tenant_id=uuid.UUID(tenant_id),
                 )
             )
             try:
@@ -414,7 +417,8 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             db.add(default_social_user)
             db.commit()
             db.refresh(default_social_user)
-        social_user_ids.append(default_social_user.id)
+            default_social_user_id = default_social_user.id
+        social_user_ids.append(default_social_user_id)
 
         tenant_response = client.post(
             f"{settings.API_V1_STR}/tenants",
@@ -561,7 +565,8 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             db.add(tenant_social_user)
             db.commit()
             db.refresh(tenant_social_user)
-        social_user_ids.append(tenant_social_user.id)
+            tenant_social_user_id = tenant_social_user.id
+        social_user_ids.append(tenant_social_user_id)
 
         tenant_social_clients_response = client.get(
             f"{settings.API_V1_STR}/social/clients",
@@ -588,7 +593,7 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
         )
         assert default_social_users_response.status_code == 200
         assert {item["id"] for item in default_social_users_response.json()["items"]} == {
-            str(default_social_user.id)
+            str(default_social_user_id)
         }
         tenant_social_users_response = client.get(
             f"{settings.API_V1_STR}/social/users",
@@ -597,11 +602,11 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
         )
         assert tenant_social_users_response.status_code == 200
         assert {item["id"] for item in tenant_social_users_response.json()["items"]} == {
-            str(tenant_social_user.id)
+            str(tenant_social_user_id)
         }
         assert (
             client.get(
-                f"{settings.API_V1_STR}/social/users/{default_social_user.id}",
+                f"{settings.API_V1_STR}/social/users/{default_social_user_id}",
                 headers=tenant_headers,
             ).status_code
             == 404
@@ -609,10 +614,16 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
     finally:
         db.rollback()
         db.expire_all()
-        if social_user_ids:
-            db.exec(delete(SocialUser).where(SocialUser.id.in_(social_user_ids)))
-        if social_client_ids:
-            db.exec(delete(SocialClient).where(SocialClient.id.in_(social_client_ids)))
+        cleanup_tenants = [DEFAULT_TENANT_ID]
+        if tenant_id is not None:
+            cleanup_tenants.append(uuid.UUID(tenant_id))
+        for scoped_tenant in cleanup_tenants:
+            with PlatformTenantUnitOfWork(db, scoped_tenant, privileged=True):
+                if social_user_ids:
+                    db.exec(delete(SocialUser).where(SocialUser.id.in_(social_user_ids)))
+                if social_client_ids:
+                    db.exec(delete(SocialClient).where(SocialClient.id.in_(social_client_ids)))
+                db.commit()
         if oauth_client_ids:
             db.exec(
                 delete(OAuth2AccessToken).where(
