@@ -150,6 +150,7 @@ class Settings(BaseSettings):
     S3_OBJECT_PREFIX: str = "uploads"
     S3_ADDRESSING_STYLE: Literal["auto", "path", "virtual"] = "auto"
     S3_AUTO_CREATE_BUCKET: bool = False
+    GEO_CREDENTIALS_ENCRYPTION_KEY: str | None = None
     S3_PRESIGNED_URL_EXPIRE_SECONDS: int = 300
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
