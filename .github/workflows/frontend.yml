@@ -90,6 +90,9 @@ jobs:
       - name: Generate Suite edition clients
         run: pnpm generate:api -- --edition suite
 
+      - name: Generate Geo edition clients
+        run: pnpm generate:api -- --edition geo
+
       - name: Upload generated API clients for inspection
         if: always()
         uses: actions/upload-artifact@v4
