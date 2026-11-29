@@ -109,6 +109,41 @@ export async function getApiToken(
   return body.access_token;
 }
 
+// API setup uses the same real slider-protected login as a normal browser.
+export async function getApiTokenViaBrowser(
+  page: Page,
+  email = adminEmail,
+  password = adminPassword,
+) {
+  const browser = page.context().browser();
+  if (!browser) throw new Error('Browser is unavailable for E2E authentication');
+  const loginPage = await browser.newPage({
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173',
+  });
+  try {
+    await loginPage.goto('/auth/login');
+    await loginPage.locator('input[name="username"]').fill(email);
+    await loginPage.locator('input[name="password"]').fill(password);
+    const [response] = await Promise.all([
+      loginPage.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname.endsWith('/login/access-token') &&
+          res.request().method() === 'POST',
+      ),
+      (async () => {
+        await loginPage.getByRole('button', { name: 'login' }).click();
+        await completeSliderCaptcha(loginPage);
+      })(),
+    ]);
+    expect(response.ok(), `Login API status: ${response.status()}`).toBeTruthy();
+    const body = (await response.json()) as { access_token: string };
+    expect(body.access_token).toBeTruthy();
+    return body.access_token;
+  } finally {
+    await loginPage.close();
+  }
+}
+
 export async function createUserByApi(
   request: APIRequestContext,
   token: string,
