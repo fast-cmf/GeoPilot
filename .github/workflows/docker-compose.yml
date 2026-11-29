@@ -9,7 +9,7 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     env:
-      APP_EDITION: suite
+      APP_EDITION: geo
 
     steps:
       - uses: actions/checkout@v4
@@ -27,9 +27,27 @@ jobs:
         working-directory: backend
         run: uv sync --locked
 
-      - name: Generate Suite build manifest
+      - name: Generate GEO build manifest
         working-directory: backend
-        run: uv run python -m app.modules.generate_manifest --edition suite --output ../artifacts/suite/build-manifest.json
+        run: uv run python -m app.modules.generate_manifest --edition geo --output ../artifacts/geo/build-manifest.json
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+          node-version: '22.18.0'
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate GEO frontend contracts
+        run: pnpm generate:api -- --edition geo --manifest artifacts/geo/build-manifest.json
 
       - name: Validate compose file
         run: docker compose -f compose.yml config
