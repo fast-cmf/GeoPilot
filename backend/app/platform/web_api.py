@@ -3,12 +3,15 @@ from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import Depends
+from sqlmodel import Session
 
 from app.api import deps as _deps
 from app.core.data_permissions import build_owner_data_scope_filter_for_principal
 from app.platform.infra.file_directory import SqlFileAssetDirectory
 from app.platform.public_api.files import FileAssetDirectory
+from app.platform.public_api.tenant_scope import TenantUnitOfWork
 from app.platform.public_api.users import UserDirectory
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from app.platform.user_directory import SqlUserDirectory
 
 
@@ -44,6 +47,13 @@ def get_current_tenant_context(tenant_context: _deps.CurrentTenant) -> TenantCon
 CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
 CurrentTenant = Annotated[TenantContext, Depends(get_current_tenant_context)]
 SessionDep = _deps.SessionDep
+
+
+def tenant_unit_of_work(
+    session: Session, tenant_id: uuid.UUID
+) -> TenantUnitOfWork:
+    """Create the stable tenant boundary for module Worker/Schedule operations."""
+    return PlatformTenantUnitOfWork(session=session, tenant_id=tenant_id)
 
 
 def get_file_asset_directory(session: SessionDep) -> FileAssetDirectory:
@@ -100,4 +110,5 @@ __all__ = [
     "build_owner_data_scope_filter",
     "normalize_pagination",
     "require_module_access",
+    "tenant_unit_of_work",
 ]
