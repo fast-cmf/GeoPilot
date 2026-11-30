@@ -8,7 +8,6 @@ from fastapi import APIRouter
 class TenantOwned:
     """Marker for module-owned ORM models scoped by a trusted tenant_id."""
 
-    tenant_id: Any
 
 
 @dataclass(frozen=True)
