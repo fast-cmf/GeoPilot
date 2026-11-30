@@ -14,6 +14,10 @@ from app.modules.geo_monitoring.application.runs import (
     RunStateConflictError,
 )
 from app.modules.geo_monitoring.domain.entities import SurfaceKind
+from app.modules.geo_monitoring.infrastructure.models import (
+    GeoMonitorRun,
+    GeoMonitorSample,
+)
 from app.modules.geo_monitoring.infrastructure.run_repository import (
     GeoMonitorRunRepository,
 )
@@ -55,7 +59,9 @@ def commit_or_conflict(session: SessionDep) -> None:
         ) from exc
 
 
-def build_run_detail(run, samples) -> GeoMonitorRunDetail:
+def build_run_detail(
+    run: GeoMonitorRun, samples: list[GeoMonitorSample]
+) -> GeoMonitorRunDetail:
     return GeoMonitorRunDetail(
         **GeoMonitorRunPublic.model_validate(run).model_dump(),
         samples=[
@@ -123,6 +129,12 @@ def create_run(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
+        ) from exc
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Monitoring run conflict; retry the request",
         ) from exc
 
 
