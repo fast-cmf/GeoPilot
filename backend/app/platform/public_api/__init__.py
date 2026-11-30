@@ -9,6 +9,10 @@ from app.platform.public_api.sensitive_values import (
     SensitiveValueProtectionError,
     SensitiveValueProtector,
 )
+from app.platform.public_api.tenant_scope import (
+    TenantUnitOfWork,
+    register_tenant_owned_models,
+)
 from app.platform.public_api.users import UserDirectory, UserSummary
 from app.platform.sensitive_values import get_sensitive_value_protector
 
@@ -22,4 +26,6 @@ __all__ = [
     "UserDirectory",
     "UserSummary",
     "get_sensitive_value_protector",
+    "TenantUnitOfWork",
+    "register_tenant_owned_models",
 ]
