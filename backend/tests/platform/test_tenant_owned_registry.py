@@ -46,9 +46,12 @@ class SecondTenantModel(TenantOwned):
 
 @pytest.fixture(autouse=True)
 def reset_registered_tenant_models():
+    original = tuple(
+        model for model in get_tenant_scoped_models() if issubclass(model, TenantOwned)
+    )
     register_tenant_owned_models(())
     yield
-    register_tenant_owned_models(())
+    register_tenant_owned_models(original)
 
 
 def module_definition(
