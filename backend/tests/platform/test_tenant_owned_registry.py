@@ -179,5 +179,13 @@ def test_registered_tenant_model_enforces_query_and_write_scope() -> None:
                 )
                 session.commit()
         finally:
+            session.rollback()
+            with PlatformTenantUnitOfWork(session, tenant_b, privileged=True):
+                session.exec(
+                    delete(TenantOwnedFileAsset).where(
+                        TenantOwnedFileAsset.tenant_id == tenant_b
+                    )
+                )
+                session.commit()
             session.delete(other_tenant)
             session.commit()
