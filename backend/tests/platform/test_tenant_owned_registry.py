@@ -5,8 +5,8 @@ import pytest
 from sqlalchemy import MetaData
 from sqlmodel import Field, Session, SQLModel, select
 
-from app.modules.contracts import MigrationSpec, ModuleDefinition, TenantOwned
 from app.core.database import engine
+from app.modules.contracts import MigrationSpec, ModuleDefinition, TenantOwned
 from app.modules.registry import configure_tenant_owned_models
 from app.platform.tenant_uow import (
     PlatformTenantScopeError,
@@ -100,7 +100,6 @@ def test_composition_root_registers_only_enabled_module_models() -> None:
     registered = get_tenant_scoped_models()
     assert FirstTenantModel not in registered
     assert SecondTenantModel not in registered
-
 
 
 @pytest.fixture
