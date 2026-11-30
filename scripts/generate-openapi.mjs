@@ -75,7 +75,7 @@ function collectSchemaReferences(value, openapi, references = new Set(), visited
   }
 
   if (typeof value.$ref === 'string') {
-    const match = value.$ref.match(/^#\\/components\\/([^/]+)\\/(.+)$/);
+    const match = value.$ref.match(/^#\/components\/([^/]+)\/(.+)$/);
     if (match) {
       const componentType = match[1];
       const componentName = match[2].replace(/~1/g, '/').replace(/~0/g, '~');
