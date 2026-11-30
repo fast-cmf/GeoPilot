@@ -11,11 +11,11 @@
 
 ## 决策（待评审）
 
-1. 每条采样记录必须标识 \`surface_kind\`：
-   - \`model_grounded_api\`：模型 API 与官方搜索/grounding 工具。
-   - \`search_results_api\`：独立搜索 API。
-   - \`consumer_surface_sample\`：未来经授权的消费端人工采样。
-2. 分开记录 \`retrieval_provider\`、\`generation_provider\`、\`model_id\`、\`surface_id\`、\`protocol\`、\`region\`、\`sampling_method\` 和 \`prompt_version\`。
+1. 每条采样记录必须标识 `surface_kind`：
+   - `model_grounded_api`：模型 API 与官方搜索/grounding 工具。
+   - `search_results_api`：独立搜索 API。
+   - `consumer_surface_sample`：未来经授权的消费端人工采样。
+2. 分开记录 `retrieval_provider`、`generation_provider`、`model_id`、`surface_id`、`protocol`、`region`、`sampling_method` 和 `prompt_version`。
 3. 搜索结果（SearchResult）、模型明确引用（AnswerCitation）、正文 URL 提取（TextExtractedUrl）和人工观察（ManualObservation）分别存储。
 4. 只有供应商明确返回的来源和引用 annotation 才可作为 provider citation evidence；从正文解析出的 URL 必须标记为 unverified。
 5. 统一 Provider Adapter 只负责协议与响应解析，不允许将不同供应商数据转换成看似相同但无法追溯的来源结构。
