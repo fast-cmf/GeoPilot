@@ -13,7 +13,6 @@ from app.modules.geo_monitoring.application.runs import (
     PromptVersionNotFoundError,
     RunStateConflictError,
 )
-from app.modules.geo_monitoring.domain.entities import SurfaceKind
 from app.modules.geo_monitoring.infrastructure.models import (
     GeoMonitorRun,
     GeoMonitorSample,
