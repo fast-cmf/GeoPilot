@@ -43,9 +43,11 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 ### Phase 1 — Platform tenancy contract（P0）
 
-- [ ] 为 `ModuleDefinition` 增加业务模块 TenantOwned model 声明或等价的稳定注册契约。
-- [ ] 由组合根收集启用模块声明的 TenantOwned models；Platform 不得 import GEO 模型。
-- [ ] 扩展 Platform Tenant UoW，使 ORM criteria 和 RLS context 使用同一个可信 tenant scope。
+- [ ] 在 `app.modules.contracts` 增加不依赖 SQLModel 的 `TenantOwned` marker。
+- [ ] 为 `ModuleDefinition` 增加 `tenant_owned_models` 声明；业务模型继承 marker 并提供 tenant_id 列。
+- [ ] 由组合根按当前 Edition 收集并注册启用模块模型；Build Manifest 不序列化模型类型，Platform 不 import GEO ORM。
+- [ ] 在 `platform.web_api` 暴露稳定 TenantUnitOfWork 工厂，供模块 Worker / Schedule / CLI 使用。
+- [ ] 扩展 Platform Tenant UoW，使已注册 ORM models 的自动 criteria、flush 归属校验与 PostgreSQL RLS 使用同一个可信 tenant scope。
 - [ ] 为新注册机制增加重复注册、未注册、错误模型和跨租户负向测试。
 - [ ] 验证 `app_runtime` 角色无 tenant scope 时无法读写 GEO 表。
 - [ ] 验证 API、Worker 与 Schedule 使用相同租户隔离边界。
