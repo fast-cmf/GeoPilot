@@ -48,7 +48,7 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 
 ### 3.2 Anthropic
 
-- Messages API 使用版本化 server tool（例如 `web_search_20250305`）；工具支持 `max_uses`、`allowed_domains`、`blocked_domains` 等限制。
+- Messages API 使用版本化 server tool；当前官方文档示例为 `web_search_20260318`，旧版 `web_search_20250305` 仅提供基础搜索能力。工具支持 `max_uses`、`allowed_domains`、`blocked_domains` 等限制，具体能力须按 tool version 和托管平台核验。
 - 响应中的 server tool usage 会暴露搜索请求数；引用来源按工具返回数据保存。
 - 应在运行前检查目标模型的 `capabilities.server_tools.web_search.supported`，不能假定所有模型或托管平台都支持。
 - 搜索费为每 1,000 次 US$10，另计检索内容 token。
@@ -99,7 +99,7 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 - Agent API 使用 `input` / typed `output`，来源结果在 `search_results` 项，回答在 `message` 项。
 - Agent API 的模型目录覆盖 OpenAI、Anthropic、Google、xAI、Z.AI、DeepSeek、Moonshot、NVIDIA 和 Perplexity。必须分别记录检索服务提供方与实际生成模型提供方。
 - Agent API Web Search standard 为 US$2.50/1,000 次调用，Fast 为 US$1/1,000 次；模型 token 另计。
-- Perplexity Search API 是独立搜索服务，standard 为 US$5/1,000 次成功请求，Fast 为 US$1/1,000 次。
+- Perplexity Search API 是独立搜索服务，standard 为 US$5/1,000 次成功请求，Fast 为 US$1/1,000 次；一次成功的 `POST /search` 即一个计费单位，一个请求最多可带五个 query。
 - Perplexity Monitor API 可托管定时 Search、Page 或 Agent monitor；每个 monitor 只能有一种 target 类型，首次 run 异步立即开始，后续由供应商调度。它跨 run 保存状态以识别变化，结果保存在 `changes`，run history 保留 90 天。Monitor API 的 Search 为 US$1/1,000 次成功 run，Page 为 US$1/1,000 个计费 URL，Agent 仍按 Agent API usage 计费。
 - Monitor API 适合后续做发现与告警，不适合作为 V0.2 标准化 GEO 采样基线：状态化变化检测不等同于每次独立、可比的完整回答快照。
 - Agent API / Monitor API 结果不能冒充 Perplexity 消费端网页/移动 App 的结果。
