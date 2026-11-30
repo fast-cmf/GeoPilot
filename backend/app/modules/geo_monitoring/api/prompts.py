@@ -115,6 +115,25 @@ def read_prompt(
     return GeoPromptPublic.model_validate(prompt)
 
 
+@router.get(
+    "/{prompt_key}/versions",
+    response_model=list[GeoPromptPublic],
+    dependencies=[Depends(require_module_access(MODULE_CODE, PROMPT_READ))],
+)
+def list_prompt_versions(
+    prompt_key: uuid.UUID,
+    session: SessionDep,
+    tenant: CurrentTenant,
+) -> list[GeoPromptPublic]:
+    versions = get_prompt_service(session).repository.list_versions(
+        tenant_id=tenant.tenant_id,
+        prompt_key=prompt_key,
+    )
+    if not versions:
+        raise HTTPException(status_code=404, detail="Prompt not found")
+    return [GeoPromptPublic.model_validate(version) for version in versions]
+
+
 @router.post(
     "/{prompt_key}/versions",
     response_model=GeoPromptPublic,
