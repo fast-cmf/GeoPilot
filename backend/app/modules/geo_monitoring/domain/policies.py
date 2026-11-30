@@ -1,6 +1,6 @@
 """Conservative sample state transitions; persistence must enforce them atomically."""
 
-from app.modules.geo_monitoring.domain.entities import SampleStatus
+from app.modules.geo_monitoring.domain.entities import RunStatus, SampleStatus
 
 _ALLOWED_TRANSITIONS: dict[SampleStatus, frozenset[SampleStatus]] = {
     SampleStatus.QUEUED: frozenset({SampleStatus.LEASED, SampleStatus.CANCELLED}),
@@ -47,3 +47,24 @@ def require_sample_transition(
         raise ValueError("Dispatch must be confirmed not started")
     if target is SampleStatus.RETRY_WAIT and not safe_to_retry:
         raise ValueError("Retry requires confirmed safety")
+
+
+_ALLOWED_RUN_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
+    RunStatus.QUEUED: frozenset({RunStatus.RUNNING, RunStatus.CANCELLED}),
+    RunStatus.RUNNING: frozenset({
+        RunStatus.SUCCEEDED,
+        RunStatus.PARTIAL,
+        RunStatus.FAILED,
+        RunStatus.CANCELLED,
+    }),
+    RunStatus.SUCCEEDED: frozenset(),
+    RunStatus.PARTIAL: frozenset(),
+    RunStatus.FAILED: frozenset(),
+    RunStatus.CANCELLED: frozenset(),
+}
+
+
+def require_run_transition(current: RunStatus, target: RunStatus) -> None:
+    """Reject invalid run lifecycle transitions."""
+    if target not in _ALLOWED_RUN_TRANSITIONS[current]:
+        raise ValueError(f"Invalid run transition: {current} -> {target}")
