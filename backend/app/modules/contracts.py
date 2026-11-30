@@ -5,6 +5,12 @@ from typing import Any
 from fastapi import APIRouter
 
 
+class TenantOwned:
+    """Marker for module-owned ORM models scoped by a trusted tenant_id."""
+
+    tenant_id: Any
+
+
 @dataclass(frozen=True)
 class CapabilityRequirement:
     """A capability consumed by a module without coupling to its provider."""
@@ -84,3 +90,4 @@ class ModuleDefinition:
     reference_guards: tuple[ReferenceGuardSpec, ...] = ()
     menus: tuple[str, ...] = ()
     lifecycle: LifecycleHooks = field(default_factory=LifecycleHooks)
+    tenant_owned_models: tuple[type[TenantOwned], ...] = ()
