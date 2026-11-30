@@ -28,6 +28,7 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 | DeepSeek Search & Fetch API | 独立搜索 / 抓取 API | Search 返回结构化网页结果；Fetch 返回页面 Markdown 内容 | 中文官方价格：Search、Fetch 各 ¥5/1,000 次成功请求 | **辅助搜索源**；结果不是 AI 回答或模型引用 |
 | Perplexity Agent API | Agent / 模型联网 API | typed output 中的 `search_results`、回答消息、工具步骤；可选择多个模型家族 | Web Search standard US$2.50/1,000 次；Fast US$1/1,000 次；模型 token 另计 | **海外 PoC 首选**；Sonar API 已到迁移节点，新项目使用 Agent API |
 | Perplexity Search API | 独立搜索 API | 排序网页结果 JSON、摘要、域名/语言/日期过滤 | standard US$5/1,000 次成功请求；Fast US$1/1,000 次 | 可作为独立搜索证据源，不是 Perplexity App 的逐字复刻 |
+| Perplexity Monitor API | 供应商托管的定时监测 API | Search / Page / Agent 三类 monitor；每次 run 保存筛选后的 `changes`、`target_errors`、usage 和状态 | Search：US$1/1,000 次成功 run；Page：US$1/1,000 个计费 URL；Agent：按 Agent API 计费 | 可做后续发现与告警；不作为首期可比样本基线，因为它跨 run 保存状态并输出变化结果 |
 
 价格为公开列表价快照，不是报价或 GeoPilot 实际账单；供应商可能调整价格、配额和地区可用性。上线前必须重新核对控制台、合同和账单口径。
 
@@ -99,11 +100,14 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 - Agent API 的模型目录覆盖 OpenAI、Anthropic、Google、xAI、Z.AI、DeepSeek、Moonshot、NVIDIA 和 Perplexity。必须分别记录检索服务提供方与实际生成模型提供方。
 - Agent API Web Search standard 为 US$2.50/1,000 次调用，Fast 为 US$1/1,000 次；模型 token 另计。
 - Perplexity Search API 是独立搜索服务，standard 为 US$5/1,000 次成功请求，Fast 为 US$1/1,000 次。
-- Agent API 结果不能冒充 Perplexity 消费端网页/移动 App 的结果。
+- Perplexity Monitor API 可托管定时 Search、Page 或 Agent monitor；每个 monitor 只能有一种 target 类型，首次 run 异步立即开始，后续由供应商调度。它跨 run 保存状态以识别变化，结果保存在 `changes`，run history 保留 90 天。Monitor API 的 Search 为 US$1/1,000 次成功 run，Page 为 US$1/1,000 个计费 URL，Agent 仍按 Agent API usage 计费。
+- Monitor API 适合后续做发现与告警，不适合作为 V0.2 标准化 GEO 采样基线：状态化变化检测不等同于每次独立、可比的完整回答快照。
+- Agent API / Monitor API 结果不能冒充 Perplexity 消费端网页/移动 App 的结果。
 
 官方资料：
 - [Sonar to Agent API migration](https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview)
 - [Perplexity API pricing](https://docs.perplexity.ai/docs/getting-started/pricing)
+- [Perplexity Monitor API overview](https://docs.perplexity.ai/docs/monitors/overview)
 
 ## 4. V0.2 PoC 选择
 
@@ -120,6 +124,7 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 
 - OpenAI Responses、Anthropic Messages、Gemini grounding：纳入后续适配器，先完成契约统一和成本模型；不是因为技术上不可接入，而是避免首轮 PoC 同时维护过多差异协议。
 - Consumer UI：不通过自动化登录、验证码绕过、反爬或非授权方式采样。未来如有授权测试账号，先做人工抽样和规则核对。
+- Perplexity Monitor API：保留为 V0.3 可选发现/告警集成；其状态化 `changes` 不能代替独立、同口径的模型回答快照。
 
 ## 5. 进入真实调用前的门禁
 
