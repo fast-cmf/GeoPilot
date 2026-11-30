@@ -63,12 +63,65 @@ function getManifestPath() {
   return resolve(rootDir, manifestPath);
 }
 
-function extractSpec(openapi, predicate) {
+function collectSchemaReferences(value, openapi, references = new Set(), visited = new Set()) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectSchemaReferences(item, openapi, references, visited);
+    }
+    return references;
+  }
+  if (!value || typeof value !== 'object') {
+    return references;
+  }
+
+  if (typeof value.$ref === 'string') {
+    const match = value.$ref.match(/^#\\/components\\/([^/]+)\\/(.+)$/);
+    if (match) {
+      const componentType = match[1];
+      const componentName = match[2].replace(/~1/g, '/').replace(/~0/g, '~');
+      if (componentType === 'schemas') {
+        references.add(componentName);
+      }
+      if (!visited.has(value.$ref)) {
+        visited.add(value.$ref);
+        collectSchemaReferences(
+          openapi.components?.[componentType]?.[componentName],
+          openapi,
+          references,
+          visited,
+        );
+      }
+    }
+  }
+
+  for (const child of Object.values(value)) {
+    collectSchemaReferences(child, openapi, references, visited);
+  }
+  return references;
+}
+
+function referencedSchemas(openapi, predicate) {
+  const paths = Object.fromEntries(
+    Object.entries(openapi.paths).filter(([path]) => predicate(path)),
+  );
+  return collectSchemaReferences(paths, openapi);
+}
+
+function extractSpec(openapi, predicate, excludedSchemas = new Set()) {
+  const schemas = Object.fromEntries(
+    Object.entries(openapi.components?.schemas ?? {}).filter(
+      ([name]) => !excludedSchemas.has(name),
+    ),
+  );
   return {
     ...openapi,
     paths: Object.fromEntries(
       Object.entries(openapi.paths).filter(([path]) => predicate(path)),
     ),
+    components: {
+      ...(openapi.components ?? {}),
+      schemas,
+    },
   };
 }
 
@@ -152,9 +205,17 @@ const moduleCodes = manifest.modules
 rmSync(generatedRoot, { force: true, recursive: true });
 mkdirSync(generatedRoot, { recursive: true });
 const modulePrefixes = moduleCodes.map((code) => prefixes[code]);
+const isModulePath = (path) =>
+  modulePrefixes.some((prefix) => path.startsWith(prefix));
+const moduleSchemas = referencedSchemas(openapi, isModulePath);
+const platformSchemas = referencedSchemas(openapi, (path) => !isModulePath(path));
+const moduleOnlySchemas = new Set(
+  [...moduleSchemas].filter((schema) => !platformSchemas.has(schema)),
+);
 const platformSpec = extractSpec(
   openapi,
-  (path) => !modulePrefixes.some((prefix) => path.startsWith(prefix)),
+  (path) => !isModulePath(path),
+  moduleOnlySchemas,
 );
 const platformSpecPath = writeSpec(tempDirectory, 'platform', platformSpec);
 generateClient(platformSpecPath, join(generatedRoot, 'platform'), edition);
