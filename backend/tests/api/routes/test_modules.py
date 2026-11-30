@@ -4,8 +4,6 @@ from sqlmodel import Session, select
 from app.core.clock import get_datetime_utc
 from app.core.config import settings
 from app.models import (
-    ModuleRegistry,
-    ModuleStateAudit,
     OutboxEvent,
     OutboxEventStatus,
     Tenant,
