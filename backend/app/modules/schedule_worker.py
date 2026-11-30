@@ -9,8 +9,8 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.modules.access import get_runtime_manifest
 from app.modules.registry import configure_tenant_owned_models, get_module_definitions
-from app.platform.web_api import tenant_unit_of_work
 from app.platform.infra.module_tenant_directory import SqlEnabledModuleTenantDirectory
+from app.platform.web_api import tenant_unit_of_work
 
 logger = logging.getLogger(__name__)
 
