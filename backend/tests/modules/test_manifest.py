@@ -24,16 +24,18 @@ def schema_paths_for(edition: str) -> set[str]:
     return set(app.openapi()["paths"])
 
 
-def test_geo_edition_contains_only_platform_routes() -> None:
+def test_geo_edition_contains_no_retired_routes() -> None:
     paths = schema_paths_for("geo")
 
     assert "/api/v1/platform/modules/manifest" in paths
     assert "/api/v1/items" not in paths
 
 
-def test_geo_manifest_contains_delivered_platform_contract() -> None:
+def test_geo_manifest_contains_platform_and_monitoring_contracts() -> None:
     manifest = build_manifest(edition="geo")
-    assert [module.code for module in manifest.modules] == ["platform"]
+    assert [module.code for module in manifest.modules] == ["platform", "geo_monitoring"]
+    assert manifest.modules[1].migration_namespace == "geo_monitoring"
+    assert manifest.modules[1].migration_heads == ["geo_0001_core"]
     assert manifest.schema_version == 2
     assert len(manifest.source_revision) == 40
     assert manifest.modules[0].migration_heads
