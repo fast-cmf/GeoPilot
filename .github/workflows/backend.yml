@@ -111,6 +111,8 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/modules/test_geo_monitoring_domain.py
+          tests/modules/test_geo_monitoring_models.py
           tests/modules/test_manifest.py
           tests/api/routes/test_dashboard.py
           tests/api/routes/test_notices.py
@@ -148,6 +150,8 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/modules/test_geo_monitoring_domain.py
+          tests/modules/test_geo_monitoring_models.py
           tests/modules/test_manifest.py
           tests/api/routes/test_dashboard.py
           tests/api/routes/test_notices.py
