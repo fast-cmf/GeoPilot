@@ -9,7 +9,7 @@ from psycopg import sql
 from app.core.config import settings
 
 ROLE_NAME_PATTERN = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
-SCHEMAS = ("public", "items", "erp")
+SCHEMAS = ("public", "items", "erp", "geo")
 
 
 def runtime_role_credentials() -> tuple[str, str]:
