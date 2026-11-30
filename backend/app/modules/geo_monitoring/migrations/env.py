@@ -20,7 +20,7 @@ def include_name(name, type_, parent_names):
     return True
 
 
-def include_object(obj, name, type_, reflected, compare_to):
+def include_object(obj, _name, type_, _reflected, _compare_to):
     if type_ == "table":
         return obj.schema == "geo"
     return True
