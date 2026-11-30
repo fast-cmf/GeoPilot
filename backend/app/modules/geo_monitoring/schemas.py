@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.modules.geo_monitoring.domain.entities import SurfaceKind
+
 
 class GeoPromptInput(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
@@ -45,9 +47,6 @@ class GeoPromptPage(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-from app.modules.geo_monitoring.domain.entities import SurfaceKind
 
 
 class GeoMonitorRunCreate(BaseModel):
