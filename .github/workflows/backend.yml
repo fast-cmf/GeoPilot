@@ -97,6 +97,7 @@ jobs:
         run: >-
           uv run pytest
           tests/platform/test_platform_tenant_scope.py
+          tests/platform/test_tenant_owned_registry.py
           tests/api/routes/test_files.py
           tests/api/routes/test_mail.py
           tests/api/routes/test_audit_logs.py
@@ -133,6 +134,7 @@ jobs:
         run: >-
           uv run pytest
           tests/platform/test_platform_tenant_scope.py
+          tests/platform/test_tenant_owned_registry.py
           tests/api/routes/test_files.py
           tests/api/routes/test_mail.py
           tests/api/routes/test_audit_logs.py

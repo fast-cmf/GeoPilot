@@ -7,6 +7,8 @@
 
 本文是[模块化产品架构规划](./modular-product-architecture.md)的实施配套，负责定义可以直接拆分为开发任务和验收项的工程基线。架构原则和历史决策仍以 [ADR 索引](./adr/README.md)为准；本文与已接受 ADR 冲突时，以 ADR 为准，并通过新增 ADR 修订本文。
 
+> **GeoPilot 产品范围覆盖说明（2026-11-30）**：本文保留了通用模块化平台的历史实施样例。文中 Items、IOA、ERP、Suite 的旧阶段、模块矩阵和测试数量不是当前 GeoPilot 产品交付范围。当前产品唯一范围事实源是 [GeoPilot PRD](./geopilot-prd-v2.md)：`geo` Edition 目前仅包含 Platform，首个计划新增的业务模块是 `geo_monitoring`。不得根据本文历史 Items/ERP 示例重新启用无关业务模块；V0.2 的实际实施以 [采集架构](./geo-v0.2-monitoring-architecture.md)和[实施任务](./geo-v0.2-implementation-plan.md)为准。
+
 本基线已经固定 Platform 粒度、Edition 制品、事件状态机、租户数据库边界和运行期降级策略，分别见 ADR-0010 至 ADR-0014。文中不再保留影响实现兼容性的选择项；尚未完成的是代码落地与验收，而不是目标架构决策。
 
 ## 1. 实施结论
@@ -19,9 +21,9 @@
 2. 再闭合 Edition 的前端、后端、数据库和镜像构建链路。
 3. 增加自动租户隔离，降低新增查询造成越权的风险。
 4. 将过重的 Platform 渐进拆成平台内核、系统能力和基础设施能力。
-5. Items 通过全部验收后，才以它为模板建设 IOA、ERP。
+5. GeoPilot 的首个计划业务模块为 `geo_monitoring`；Items、IOA、ERP 仅作为通用架构历史示例，不属于当前 GEO 产品范围。
 
-第一阶段完成前，Items 是唯一允许继续完善的业务样板模块，不新增第二种模块接入方式。
+当前 GeoPilot Edition 尚未装配业务模块。`geo_monitoring` 完成模块契约、迁移、租户隔离、Provider Adapter 和验收前，不新增第二个业务模块。
 
 ## 2. 当前基线与目标差距
 

@@ -4,7 +4,11 @@ from app.api.routes import private
 from app.core.config import settings
 from app.modules.access import get_runtime_manifest
 from app.modules.manifest import build_manifest
-from app.modules.registry import get_module_definitions, get_module_routers
+from app.modules.registry import (
+    configure_tenant_owned_models,
+    get_module_definitions,
+    get_module_routers,
+)
 
 
 def get_current_manifest():
@@ -15,6 +19,7 @@ def create_api_router(*, edition: str | None = None) -> APIRouter:
     manifest = build_manifest(edition=edition) if edition else get_current_manifest()
     definitions = get_module_definitions()
     enabled_definitions = [definitions[module.code] for module in manifest.modules]
+    configure_tenant_owned_models(enabled_definitions)
 
     api_router = APIRouter()
     for router in get_module_routers(enabled_definitions):

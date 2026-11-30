@@ -1,23 +1,13 @@
 import argparse
 import time
-from importlib import import_module
 
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.modules.access import get_runtime_manifest
 from app.modules.events import configure_event_deliveries
-from app.modules.manifest import BuildManifest
 from app.modules.outbox import dispatch_pending_events
-from app.modules.registry import get_module_definitions
-
-
-def refresh_module_backlog_metrics(*, manifest: BuildManifest, session: Session) -> None:
-    """Let installed modules refresh their own bounded backlog gauges."""
-
-    module_codes = {module.code for module in manifest.modules}
-    if "erp" in module_codes:
-        import_module("app.modules.erp.observability").refresh_outbox_pending(session)
+from app.modules.registry import configure_tenant_owned_models, get_module_definitions
 
 
 def main() -> None:
@@ -27,13 +17,14 @@ def main() -> None:
     args = parser.parse_args()
     manifest = get_runtime_manifest()
     definitions = get_module_definitions()
-    configure_event_deliveries(definitions[module.code] for module in manifest.modules)
+    enabled_definitions = [definitions[module.code] for module in manifest.modules]
+    configure_event_deliveries(enabled_definitions)
+    configure_tenant_owned_models(enabled_definitions)
     while True:
         with Session(engine) as session:
             # Commit every claimed delivery independently so a retryable target
             # cannot keep the remainder of a batch locked behind its handler.
             delivered, failed = dispatch_pending_events(session=session, max_events=1)
-            refresh_module_backlog_metrics(manifest=manifest, session=session)
             session.commit()
         if args.once:
             return

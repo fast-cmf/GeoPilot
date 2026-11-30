@@ -18,6 +18,7 @@
 | [ADR-0012](./0012-outbox-delivery-inbox-state-machine.md) | Outbox Delivery 与 Inbox 状态机 | Proposed |
 | [ADR-0013](./0013-tenant-unit-of-work-and-rls.md) | TenantUnitOfWork 与 PostgreSQL RLS | Proposed |
 | [ADR-0014](./0014-deployment-readiness-and-runtime-degradation.md) | 部署门禁、Readiness 与运行期降级 | Proposed |
+| [ADR-0015](./0015-geo-provider-sampling-boundary.md) | GEO Provider Sampling 与证据边界 | Proposed |
 
 状态含义：
 

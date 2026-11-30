@@ -13,7 +13,7 @@ from app.modules.access import reconcile_module_runtime, set_module_observed_sta
 from app.modules.manifest import BuildManifest, build_manifest, load_manifest_file
 from app.modules.outbox import enqueue_event
 from app.modules.platform_events import ModuleObservedStateChangedV1
-from app.modules.registry import get_module_definitions
+from app.modules.registry import configure_tenant_owned_models, get_module_definitions
 from app.platform.core.runtime_models import ModuleObservedState, ModuleRegistry
 
 logger = logging.getLogger(__name__)
@@ -105,6 +105,9 @@ def migrate_edition(*, edition: str) -> list[str]:
     manifest = migration_manifest(edition=edition)
     modules = [module.code for module in manifest.modules]
     definitions = get_module_definitions()
+    configure_tenant_owned_models(
+        definitions[module.code] for module in manifest.modules
+    )
     with engine.connect() as connection:
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
         runtime_initialized = False

@@ -14,6 +14,19 @@ def get_module_definitions() -> dict[str, ModuleDefinition]:
     return MODULE_DEFINITIONS.copy()
 
 
+def configure_tenant_owned_models(
+    definitions: Iterable[ModuleDefinition],
+) -> None:
+    """Register tenant-owned ORM models from the enabled Edition composition."""
+    from app.platform.public_api import register_tenant_owned_models
+
+    register_tenant_owned_models(
+        model
+        for definition in definitions
+        for model in definition.tenant_owned_models
+    )
+
+
 def get_module_routers(
     definitions: Iterable[ModuleDefinition],
 ) -> tuple[APIRouter, ...]:
