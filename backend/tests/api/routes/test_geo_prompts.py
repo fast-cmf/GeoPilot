@@ -5,7 +5,9 @@ from sqlmodel import Session, delete, select
 
 from app.core.cache import CacheNamespace, redis_cache
 from app.core.config import settings
+from app.modules.geo_monitoring.application.prompts import GeoPromptService
 from app.modules.geo_monitoring.infrastructure.models import GeoPrompt
+from app.modules.geo_monitoring.infrastructure.repository import GeoPromptRepository
 from app.modules.geo_monitoring.permissions import PERMISSIONS
 from app.platform.core.authorization_models import Menu, Role, RoleMenu
 from app.platform.core.runtime_models import (
@@ -159,3 +161,41 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
             db.add(entitlement)
         db.commit()
         redis_cache.bump_namespace(CacheNamespace.MODULE_ACCESS)
+
+
+def test_prompt_repository_cannot_read_or_version_another_tenants_prompt(
+    db: Session,
+) -> None:
+    tenant = db.exec(select(Tenant).where(Tenant.code == "default")).one()
+    other_tenant_id = uuid.uuid4()
+    prompt_key = uuid.uuid4()
+    with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+        prompt = GeoPrompt(
+            tenant_id=tenant.id,
+            prompt_key=prompt_key,
+            version=1,
+            text="Tenant-owned prompt",
+            locale="en-US",
+            is_active=True,
+        )
+        db.add(prompt)
+        db.commit()
+        repository = GeoPromptRepository(db)
+        assert repository.get_latest(
+            tenant_id=other_tenant_id,
+            prompt_key=prompt_key,
+        ) is None
+
+        service = GeoPromptService(repository)
+        assert service.create_version(
+            tenant_id=other_tenant_id,
+            prompt_key=prompt_key,
+            text="Cross-tenant mutation",
+            locale="en-US",
+        ) is None
+
+        db.refresh(prompt)
+        assert prompt.version == 1
+        assert prompt.is_active is True
+        db.delete(prompt)
+        db.commit()
