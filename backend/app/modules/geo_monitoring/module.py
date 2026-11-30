@@ -1,6 +1,6 @@
 """Composition contract for the GEO persistence module."""
 
-from app.modules.contracts import MigrationSpec, ModuleDefinition
+from app.modules.contracts import MigrationSpec, ModuleDefinition  # noqa: I001
 from app.modules.geo_monitoring.api import prompts, runs
 from app.modules.geo_monitoring.infrastructure.models import GEO_TENANT_MODELS
 from app.modules.geo_monitoring.permissions import MODULE_CODE, PERMISSION_PREFIX
