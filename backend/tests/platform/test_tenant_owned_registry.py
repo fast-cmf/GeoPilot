@@ -2,12 +2,15 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import MetaData
-from sqlmodel import Field, Session, SQLModel, select
+from sqlalchemy import delete
+from sqlalchemy.orm import registry
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.modules.contracts import MigrationSpec, ModuleDefinition, TenantOwned
 from app.modules.registry import configure_tenant_owned_models
+from app.platform.core.tenancy_models import Tenant
+from app.platform.infra.file_models import FileAsset
 from app.platform.tenant_uow import (
     PlatformTenantScopeError,
     PlatformTenantUnitOfWork,
@@ -16,15 +19,14 @@ from app.platform.tenant_uow import (
 )
 
 
-class TenantOwnedTestBase(SQLModel):
-    metadata = MetaData()
+_test_mapper_registry = registry()
 
 
-class TenantOwnedTestRow(TenantOwnedTestBase, TenantOwned, table=True):
-    __tablename__ = "test_tenant_owned_scope_rows"
+class TenantOwnedFileAsset(TenantOwned):
+    pass
 
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    tenant_id: uuid.UUID = Field(index=True)
+
+_test_mapper_registry.map_imperatively(TenantOwnedFileAsset, FileAsset.__table__)
 
 
 class FirstTenantModel(TenantOwned):
@@ -103,42 +105,79 @@ def test_composition_root_registers_only_enabled_module_models() -> None:
 
 
 @pytest.fixture
-def tenant_owned_test_table():
-    TenantOwnedTestBase.metadata.create_all(engine)
-    register_tenant_owned_models((TenantOwnedTestRow,))
+def tenant_owned_model_registered():
+    register_tenant_owned_models((TenantOwnedFileAsset,))
     yield
     register_tenant_owned_models(())
-    TenantOwnedTestBase.metadata.drop_all(engine)
 
 
-@pytest.mark.usefixtures("tenant_owned_test_table")
+@pytest.mark.usefixtures("tenant_owned_model_registered")
 def test_registered_tenant_model_enforces_query_and_write_scope() -> None:
-    tenant_a = uuid.uuid4()
-    tenant_b = uuid.uuid4()
-    row = TenantOwnedTestRow(tenant_id=tenant_b)
-    row_id = row.id
-
     with Session(engine) as session:
-        with PlatformTenantUnitOfWork(session, tenant_b, privileged=True):
-            session.add(row)
+        default_tenant = session.exec(
+            select(Tenant).where(Tenant.code == "default")
+        ).one()
+        other_tenant = Tenant(
+            code=f"tenant-owned-{uuid.uuid4().hex[:12]}",
+            name="Tenant-owned registry test",
+        )
+        session.add(other_tenant)
+        session.commit()
+        tenant_a = default_tenant.id
+        tenant_b = other_tenant.id
+        row_id = uuid.uuid4()
+
+        try:
+            with PlatformTenantUnitOfWork(session, tenant_b, privileged=True):
+                session.add(
+                    TenantOwnedFileAsset(
+                        id=row_id,
+                        tenant_id=tenant_b,
+                        original_name="tenant-owned.txt",
+                        stored_name=f"{row_id}.txt",
+                        size=1,
+                        sha256=uuid.uuid4().hex * 2,
+                        storage_path=f"tenants/{tenant_b}/{row_id}.txt",
+                    )
+                )
+                session.commit()
+
+            with PlatformTenantUnitOfWork(session, tenant_a):
+                assert session.exec(select(TenantOwnedFileAsset)).all() == []
+
+                session.add(
+                    TenantOwnedFileAsset(
+                        id=uuid.uuid4(),
+                        tenant_id=tenant_b,
+                        original_name="wrong-tenant.txt",
+                        stored_name="wrong-tenant.txt",
+                        size=1,
+                        sha256=uuid.uuid4().hex * 2,
+                        storage_path="tenants/wrong/wrong-tenant.txt",
+                    )
+                )
+                with pytest.raises(PlatformTenantScopeError, match="does not match"):
+                    session.flush()
+                session.rollback()
+
+            with PlatformTenantUnitOfWork(session, tenant_b):
+                persisted = session.get(TenantOwnedFileAsset, row_id)
+                assert persisted is not None
+                persisted.tenant_id = tenant_a
+                with pytest.raises(PlatformTenantScopeError, match="is immutable"):
+                    session.flush()
+                session.rollback()
+
+                persisted = session.get(TenantOwnedFileAsset, row_id)
+                assert persisted is not None
+                assert persisted.tenant_id == tenant_b
+
+                session.exec(
+                    delete(TenantOwnedFileAsset).where(
+                        TenantOwnedFileAsset.id == row_id
+                    )
+                )
+                session.commit()
+        finally:
+            session.delete(other_tenant)
             session.commit()
-
-        with PlatformTenantUnitOfWork(session, tenant_a):
-            assert session.exec(select(TenantOwnedTestRow)).all() == []
-
-            session.add(TenantOwnedTestRow(tenant_id=tenant_b))
-            with pytest.raises(PlatformTenantScopeError, match="does not match"):
-                session.flush()
-            session.rollback()
-
-        with PlatformTenantUnitOfWork(session, tenant_b):
-            persisted = session.get(TenantOwnedTestRow, row_id)
-            assert persisted is not None
-            persisted.tenant_id = tenant_a
-            with pytest.raises(PlatformTenantScopeError, match="is immutable"):
-                session.flush()
-            session.rollback()
-
-            persisted = session.get(TenantOwnedTestRow, row_id)
-            assert persisted is not None
-            assert persisted.tenant_id == tenant_b
