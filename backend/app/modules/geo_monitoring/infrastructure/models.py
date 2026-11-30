@@ -1,4 +1,4 @@
-"""GEO persistence contract; not assembled until its migration and RLS are ready."""
+"""GEO tenant-owned persistence models for the enabled monitoring module."""
 
 import uuid
 from datetime import datetime
