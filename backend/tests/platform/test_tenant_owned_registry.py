@@ -1,10 +1,30 @@
+import uuid
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import MetaData
+from sqlmodel import Field, Session, SQLModel, select
 
 from app.modules.contracts import MigrationSpec, ModuleDefinition, TenantOwned
+from app.core.database import engine
 from app.modules.registry import configure_tenant_owned_models
-from app.platform.tenant_uow import get_tenant_scoped_models, register_tenant_owned_models
+from app.platform.tenant_uow import (
+    PlatformTenantScopeError,
+    PlatformTenantUnitOfWork,
+    get_tenant_scoped_models,
+    register_tenant_owned_models,
+)
+
+
+class TenantOwnedTestBase(SQLModel):
+    metadata = MetaData()
+
+
+class TenantOwnedTestRow(TenantOwnedTestBase, TenantOwned, table=True):
+    __tablename__ = "test_tenant_owned_scope_rows"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    tenant_id: uuid.UUID = Field(index=True)
 
 
 class FirstTenantModel(TenantOwned):
@@ -80,3 +100,47 @@ def test_composition_root_registers_only_enabled_module_models() -> None:
     registered = get_tenant_scoped_models()
     assert FirstTenantModel not in registered
     assert SecondTenantModel not in registered
+
+
+
+@pytest.fixture
+def tenant_owned_test_table():
+    TenantOwnedTestBase.metadata.create_all(engine)
+    register_tenant_owned_models((TenantOwnedTestRow,))
+    yield
+    register_tenant_owned_models(())
+    TenantOwnedTestBase.metadata.drop_all(engine)
+
+
+def test_registered_tenant_model_enforces_query_and_write_scope(
+    tenant_owned_test_table,
+) -> None:
+    tenant_a = uuid.uuid4()
+    tenant_b = uuid.uuid4()
+    row = TenantOwnedTestRow(tenant_id=tenant_b)
+    row_id = row.id
+
+    with Session(engine) as session:
+        with PlatformTenantUnitOfWork(session, tenant_b, privileged=True):
+            session.add(row)
+            session.commit()
+
+        with PlatformTenantUnitOfWork(session, tenant_a):
+            assert session.exec(select(TenantOwnedTestRow)).all() == []
+
+            session.add(TenantOwnedTestRow(tenant_id=tenant_b))
+            with pytest.raises(PlatformTenantScopeError, match="does not match"):
+                session.flush()
+            session.rollback()
+
+        with PlatformTenantUnitOfWork(session, tenant_b):
+            persisted = session.get(TenantOwnedTestRow, row_id)
+            assert persisted is not None
+            persisted.tenant_id = tenant_a
+            with pytest.raises(PlatformTenantScopeError, match="is immutable"):
+                session.flush()
+            session.rollback()
+
+            persisted = session.get(TenantOwnedTestRow, row_id)
+            assert persisted is not None
+            assert persisted.tenant_id == tenant_b
