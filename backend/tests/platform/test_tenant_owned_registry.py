@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 import uuid
 
 import pytest
@@ -19,6 +18,14 @@ from app.platform.tenant_uow import (
 )
 
 
+class _TableWithTenant:
+    columns = {"tenant_id": object()}
+
+
+class _TableWithoutTenant:
+    columns: dict[str, object] = {}
+
+
 _test_mapper_registry = registry()
 
 
@@ -30,11 +37,11 @@ _test_mapper_registry.map_imperatively(TenantOwnedFileAsset, FileAsset.__table__
 
 
 class FirstTenantModel(TenantOwned):
-    __table__ = SimpleNamespace(columns={"tenant_id": object()})
+    __table__ = _TableWithTenant
 
 
 class SecondTenantModel(TenantOwned):
-    __table__ = SimpleNamespace(columns={"tenant_id": object()})
+    __table__ = _TableWithTenant
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +80,7 @@ def test_tenant_model_registry_deduplicates_and_replaces_enabled_models() -> Non
 
 def test_tenant_model_registry_rejects_models_without_marker() -> None:
     class UnmarkedModel:
-        __table__ = SimpleNamespace(columns={"tenant_id": object()})
+        __table__ = _TableWithTenant
 
     with pytest.raises(TypeError, match="inherit TenantOwned"):
         register_tenant_owned_models((UnmarkedModel,))  # type: ignore[arg-type]
@@ -81,7 +88,7 @@ def test_tenant_model_registry_rejects_models_without_marker() -> None:
 
 def test_tenant_model_registry_rejects_models_without_tenant_column() -> None:
     class MissingTenantColumn(TenantOwned):
-        __table__ = SimpleNamespace(columns={})
+        __table__ = _TableWithoutTenant
 
     with pytest.raises(ValueError, match="tenant_id column"):
         register_tenant_owned_models((MissingTenantColumn,))
