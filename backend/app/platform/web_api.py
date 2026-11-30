@@ -99,6 +99,7 @@ def normalize_pagination(
 def require_module_access(module_code: str, permission_code: str):
     return _deps.require_module_access(module_code, permission_code)
 
+
 __all__ = [
     "CurrentTenant",
     "CurrentPrincipal",
