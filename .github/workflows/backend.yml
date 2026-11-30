@@ -87,6 +87,9 @@ jobs:
         run: |
           uv run python -m app.platform.provision_db_roles
           uv run python -m app.modules.migrate --edition geo
+          # Recheck the GEO namespace round trip in the disposable CI database.
+          uv run python -c "from alembic import command; from app.modules.migrations import module_alembic_config; c = module_alembic_config('geo_monitoring'); command.upgrade(c, 'head'); command.downgrade(c, 'base'); command.upgrade(c, 'head'); command.check(c)"
+          uv run python -m app.modules.migrate --edition geo
           uv run python -m app.platform.provision_db_roles
 
       - name: Verify RLS and runtime APIs under the runtime database role
@@ -111,6 +114,11 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/api/routes/test_geo_prompts.py
+          tests/api/routes/test_geo_runs.py
+          tests/modules/test_geo_monitoring_domain.py
+          tests/modules/test_geo_monitoring_models.py
+          tests/modules/test_geo_monitoring_rls.py
           tests/modules/test_manifest.py
           tests/api/routes/test_dashboard.py
           tests/api/routes/test_notices.py
@@ -148,6 +156,10 @@ jobs:
           tests/api/routes/test_modules.py::test_dead_letter_events_can_be_listed_and_requeued
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
+          tests/api/routes/test_geo_prompts.py
+          tests/api/routes/test_geo_runs.py
+          tests/modules/test_geo_monitoring_domain.py
+          tests/modules/test_geo_monitoring_models.py
           tests/modules/test_manifest.py
           tests/api/routes/test_dashboard.py
           tests/api/routes/test_notices.py

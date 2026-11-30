@@ -656,6 +656,11 @@ def seed_menus(*, session: Session) -> list[Menu]:
         (mail_templates.id, "删除邮件模板", "system:mail-template:delete", 106),
         (mail_templates.id, "发送测试邮件", "system:mail-template:send", 107),
         (mail_logs.id, "重发邮件", "system:mail-log:resend", 108),
+        (system.id, "查看监测问题", "geo.monitoring:prompt:read", 120),
+        (system.id, "管理监测问题", "geo.monitoring:prompt:write", 121),
+        (system.id, "创建监测任务", "geo.monitoring:run:create", 122),
+        (system.id, "查看监测结果", "geo.monitoring:run:read", 123),
+        (system.id, "取消监测任务", "geo.monitoring:run:cancel", 124),
     ]
     buttons = [
         ensure_menu(

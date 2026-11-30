@@ -3,10 +3,12 @@ from collections.abc import Iterable
 from fastapi import APIRouter
 
 from app.modules.contracts import ModuleDefinition
+from app.modules.geo_monitoring.module import definition as geo_monitoring_definition
 from app.modules.platform import definition as platform_definition
 
 MODULE_DEFINITIONS: dict[str, ModuleDefinition] = {
     platform_definition.code: platform_definition,
+    geo_monitoring_definition.code: geo_monitoring_definition,
 }
 
 
