@@ -4,7 +4,7 @@
 
 GeoPilot is intended for brands, enterprise marketing teams, and SEO/GEO service teams. The product aims to help users observe brand visibility, mentions, recommendations, and cited sources in AI search and generated answers, then turn monitoring evidence into actionable content and website optimization work.
 
-> **Development status (2026-11-30):** The V0.1 GEO-only Platform baseline has been merged into \`main\`. V0.2 is in provider research and monitoring-architecture review. The GEO monitoring business module, real provider adapters, monitoring worker, and GEO dashboard have not been implemented. No paid provider API calls or production deployment have been performed. Planned capabilities must not be described as shipped features.
+> **Development status (2026-11-30):** The V0.1 GEO-only Platform baseline has been merged into `main`. V0.2 is in provider research and monitoring-architecture review. The GEO monitoring business module, real provider adapters, monitoring worker, and GEO dashboard have not been implemented. No paid provider API calls or production deployment have been performed. Planned capabilities must not be described as shipped features.
 
 ## Product Scope
 
@@ -18,7 +18,7 @@ GeoPilot is intended for brands, enterprise marketing teams, and SEO/GEO service
 
 ### Implemented today
 
-The current \`geo\` Edition contains Platform only. It provides the administrative foundation needed by future GEO features:
+The current `geo` Edition contains Platform only. It provides the administrative foundation needed by future GEO features:
 
 - Authentication, users, tenants, and RBAC.
 - Edition composition, module access control, and tenant entitlement foundations.
@@ -46,12 +46,12 @@ GeoPilot uses a **modular monolith with build-time Edition composition**:
 
 - Backend: FastAPI, SQLModel, Pydantic, and Alembic.
 - Data: PostgreSQL 17; Redis for caching and controlled ephemeral state.
-- Frontend: Vue 3, Vite, TypeScript, and Vue Vben Admin (\`web-antd\`).
+- Frontend: Vue 3, Vite, TypeScript, and Vue Vben Admin (`web-antd`).
 - Deployment: Docker Compose and Nginx.
 - Security: tenant-scoped UoW, PostgreSQL RLS, restricted runtime DB role, and backend authorization.
 - GEO business modules will own their schemas, migration namespaces, provider adapters, jobs, and evidence models; GEO domain models will not be placed in the central Platform directory.
 
-The Edition module set is defined only by \`editions/<edition>.yaml\`. The current \`editions/geo.yaml\` contains Platform only. GEO business modules will be added only after implementation and acceptance.
+The Edition module set is defined only by `editions/<edition>.yaml`. The current `editions/geo.yaml` contains Platform only. GEO business modules will be added only after implementation and acceptance.
 
 ## Local Development
 
@@ -63,10 +63,10 @@ The Edition module set is defined only by \`editions/<edition>.yaml\`. The curre
 
 ### Docker Compose
 
-\`\`\`powershell
+```powershell
 Copy-Item .env.example .env
 docker compose up --build
-\`\`\`
+```
 
 Default local services:
 
@@ -81,17 +81,17 @@ Default local services:
 
 Default administrator credentials are for local development only:
 
-\`\`\`text
+```text
 Tenant code: default
 Email: admin@example.com
 Password: changethis
-\`\`\`
+```
 
-Before any non-local deployment, change \`SECRET_KEY\`, \`FIRST_SUPERUSER_PASSWORD\`, database passwords, the CORS allow list, and storage credentials.
+Before any non-local deployment, change `SECRET_KEY`, `FIRST_SUPERUSER_PASSWORD`, database passwords, the CORS allow list, and storage credentials.
 
 ### Common Validation Commands
 
-\`\`\`powershell
+```powershell
 pnpm backend:lint
 pnpm backend:test
 pnpm frontend:typecheck
@@ -102,7 +102,7 @@ pnpm generate:api -- --edition geo
 pnpm build:edition -- --edition geo
 pnpm migrate:edition -- --edition geo
 pnpm reconcile:modules -- --edition geo
-\`\`\`
+```
 
 See the [development guide](./docs/development.md) and [deployment guide](./docs/deployment.md) for local setup and deployment details.
 
