@@ -115,6 +115,15 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
         assert second["is_active"] is True
         assert second["locale"] == "en-US"
 
+        history = client.get(
+            f"{base_url}/{prompt_key}/versions",
+            headers=superuser_token_headers,
+        )
+        assert history.status_code == 200, history.text
+        assert [version["version"] for version in history.json()] == [2, 1]
+        assert history.json()[0]["is_active"] is True
+        assert history.json()[1]["is_active"] is False
+
         latest = client.get(
             f"{base_url}/{prompt_key}",
             headers=superuser_token_headers,
@@ -142,6 +151,13 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
         )
         assert latest_inactive.status_code == 200
         assert latest_inactive.json()["is_active"] is False
+
+        inactive_history = client.get(
+            f"{base_url}/{prompt_key}/versions",
+            headers=superuser_token_headers,
+        )
+        assert inactive_history.status_code == 200
+        assert all(not version["is_active"] for version in inactive_history.json())
     finally:
         if prompt_key is not None:
             with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
