@@ -259,10 +259,6 @@ def _provision_tenant_roles(
             in {
                 "dashboard:view",
                 "personal:message:list",
-                "business:item:list",
-                "business:item:create",
-                "business:item:update",
-                "business:item:delete",
             }
         ],
     )
