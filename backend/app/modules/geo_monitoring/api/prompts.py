@@ -1,6 +1,5 @@
 """Versioned Prompt management API."""
 
-from typing import Annotated
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
