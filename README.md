@@ -4,7 +4,7 @@
 
 GeoPilot 面向品牌方、企业市场团队和 SEO/GEO 服务团队，目标是帮助用户观察品牌在 AI 搜索与生成式回答中的可见度、提及、推荐和来源引用，并把监测证据转化为可执行的内容与站点优化任务。
 
-> **当前开发状态（2026-11-30）**：V0.1 GEO 专用 Platform 基线已合并到 \`main\`。V0.2 正在进行供应商调研与采集架构评审。当前尚未实现 GEO 监测业务模块、真实 Provider Adapter、监测 Worker 或 GEO 看板；没有进行真实付费 API 调用，也没有生产部署。请勿把规划能力视为已交付功能。
+> **当前开发状态（2026-11-30）**：V0.1 GEO 专用 Platform 基线已合并到 `main`。V0.2 正在进行供应商调研与采集架构评审。当前尚未实现 GEO 监测业务模块、真实 Provider Adapter、监测 Worker 或 GEO 看板；没有进行真实付费 API 调用，也没有生产部署。请勿把规划能力视为已交付功能。
 
 ## 产品范围
 
@@ -18,7 +18,7 @@ GeoPilot 面向品牌方、企业市场团队和 SEO/GEO 服务团队，目标�
 
 ### 当前已实现
 
-当前 \`geo\` Edition 只装配 Platform，提供 GEO 产品后续需要的后台基础能力：
+当前 `geo` Edition 只装配 Platform，提供 GEO 产品后续需要的后台基础能力：
 
 - 身份认证、用户、租户和 RBAC。
 - 模块 Edition、访问控制和租户权益基础。
@@ -51,7 +51,7 @@ V0.2 当前优先评估 Qwen DashScope grounded API、Perplexity Agent API，以
 - 安全：多租户 Tenant UoW、PostgreSQL RLS、受限 runtime DB role、后端权限检查。
 - GEO 业务模块将拥有独立 Schema、迁移 namespace、Provider Adapter、任务和证据模型；不把 GEO 业务模型放进 Platform 中央目录。
 
-Edition 模块集合以 \`editions/<edition>.yaml\` 为唯一事实源。当前 \`editions/geo.yaml\` 仅包含 Platform；GEO 业务模块完成实现和验收后才会加入。
+Edition 模块集合以 `editions/<edition>.yaml` 为唯一事实源。当前 `editions/geo.yaml` 仅包含 Platform；GEO 业务模块完成实现和验收后才会加入。
 
 ## 本地开发
 
@@ -63,10 +63,10 @@ Edition 模块集合以 \`editions/<edition>.yaml\` 为唯一事实源。当前 
 
 ### Docker Compose
 
-\`\`\`powershell
+```powershell
 Copy-Item .env.example .env
 docker compose up --build
-\`\`\`
+```
 
 默认本地服务：
 
@@ -81,17 +81,17 @@ docker compose up --build
 
 默认管理员凭据仅供本地开发：
 
-\`\`\`text
+```text
 租户编码：default
 邮箱：admin@example.com
 密码：changethis
-\`\`\`
+```
 
-部署到非本地环境前，必须更换 \`SECRET_KEY\`、\`FIRST_SUPERUSER_PASSWORD\`、数据库密码、CORS 白名单和存储服务凭据。
+部署到非本地环境前，必须更换 `SECRET_KEY`、`FIRST_SUPERUSER_PASSWORD`、数据库密码、CORS 白名单和存储服务凭据。
 
 ### 常用验证命令
 
-\`\`\`powershell
+```powershell
 pnpm backend:lint
 pnpm backend:test
 pnpm frontend:typecheck
@@ -102,7 +102,7 @@ pnpm generate:api -- --edition geo
 pnpm build:edition -- --edition geo
 pnpm migrate:edition -- --edition geo
 pnpm reconcile:modules -- --edition geo
-\`\`\`
+```
 
 本地独立开发与部署细节见[开发说明](./docs/development.md)和[部署说明](./docs/deployment.md)。
 
