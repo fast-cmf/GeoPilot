@@ -30,29 +30,7 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - uses: astral-sh/setup-uv@v5
-
-      - name: Install backend dependencies
-        working-directory: backend
-        run: uv sync --locked
-
-      - name: Generate GEO contracts
-        env:
-          ENVIRONMENT: local
-          FIRST_SUPERUSER: admin@example.com
-          FIRST_SUPERUSER_PASSWORD: test-superuser-password
-          POSTGRES_DB: app
-          POSTGRES_PASSWORD: test-postgres-password
-          POSTGRES_SERVER: localhost
-          POSTGRES_USER: postgres
-          PROJECT_NAME: GeoPilot
-          SECRET_KEY: test-secret-key-for-ci
-        run: pnpm generate:api -- --edition geo
-
+      # openapi-drift verifies the committed generated clients against the backend.
       - name: Typecheck
         working-directory: frontend
         run: pnpm -F @vben/web-antd run typecheck
