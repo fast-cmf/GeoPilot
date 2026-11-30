@@ -1,7 +1,10 @@
 import pytest
 
-from app.modules.geo_monitoring.domain.entities import EvidenceKind, SampleStatus
-from app.modules.geo_monitoring.domain.policies import require_sample_transition
+from app.modules.geo_monitoring.domain.entities import EvidenceKind, RunStatus, SampleStatus
+from app.modules.geo_monitoring.domain.policies import (
+    require_run_transition,
+    require_sample_transition,
+)
 
 
 def test_normal_sample_lifecycle() -> None:
@@ -57,3 +60,14 @@ def test_ambiguous_dispatch_cannot_be_requeued() -> None:
         require_sample_transition(SampleStatus.RUNNING, SampleStatus.QUEUED)
     with pytest.raises(ValueError, match="Invalid sample transition"):
         require_sample_transition(SampleStatus.RUNNING, SampleStatus.CANCELLED)
+
+
+def test_run_lifecycle_rejects_terminal_and_unsafe_transitions() -> None:
+    require_run_transition(RunStatus.QUEUED, RunStatus.RUNNING)
+    require_run_transition(RunStatus.QUEUED, RunStatus.CANCELLED)
+    require_run_transition(RunStatus.RUNNING, RunStatus.SUCCEEDED)
+    require_run_transition(RunStatus.RUNNING, RunStatus.PARTIAL)
+    with pytest.raises(ValueError, match="Invalid run transition"):
+        require_run_transition(RunStatus.SUCCEEDED, RunStatus.RUNNING)
+    with pytest.raises(ValueError, match="Invalid run transition"):
+        require_run_transition(RunStatus.CANCELLED, RunStatus.QUEUED)
