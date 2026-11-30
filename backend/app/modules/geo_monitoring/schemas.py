@@ -1,8 +1,8 @@
 """Stable request and response schemas for GEO Prompt APIs."""
 
-from datetime import datetime
 import re
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
