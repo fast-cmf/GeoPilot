@@ -32,7 +32,8 @@ def run_due_schedules(*, last_run: dict[str, float], now: float) -> int:
                 previous = last_run.get(schedule.code)
                 if previous is not None and now - previous < schedule.interval_seconds:
                     continue
-                for tenant_id in directory.list_enabled_tenant_ids(module_code=module_code):
+                tenant_ids = directory.list_enabled_tenant_ids(module_code=module_code)
+                for tenant_id in tenant_ids:
                     with tenant_unit_of_work(session, tenant_id):
                         schedule.handler(session, tenant_id)
                     completed += 1
