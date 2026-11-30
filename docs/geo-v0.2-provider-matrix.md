@@ -21,7 +21,7 @@ GEO 监测的“渠道”不能只用模型名称表示，至少要区分：
 
 | 供应商 / 产品 | API 类型 | 可获取的证据 | 公开计费信息（调研时） | 初步判断 |
 | --- | --- | --- | --- | --- |
-| OpenAI Responses + \`web_search\` | 模型联网 API | \`web_search_call\`、搜索动作、消息中的 URL citation annotations | Web Search 每 1,000 次调用 US$10；检索内容 token 按模型输入价格计费 | 海外候选；不能等同 ChatGPT 网页端搜索 |
+| OpenAI Responses + \`web_search\` | 模型联网 API | \`web_search_call\`、搜索动作、消息中的 URL citation annotations | 新集成使用 Responses API `web_search`，Web Search 每 1,000 次调用 US$10，检索内容 token 按模型输入价格计费；旧版 `web_search_preview` 对部分非推理模型为 US$25/1,000 次 | 海外候选；不能等同 ChatGPT 网页端搜索 |
 | Anthropic Messages + \`web_search\` | 模型联网 API | 搜索结果来源、引用；支持域名 allow/block、\`max_uses\` | Claude API 每 1,000 次搜索 US$10，另计模型 token | 海外候选；模型需通过 API capability 确认支持 |
 | Gemini API + Google Search grounding | 模型联网 API | \`groundingMetadata\`、搜索查询、来源 chunks、回答片段与来源映射 | Gemini 3 及更新模型：每月共享 5,000 次免费搜索请求，之后 US$14/1,000；默认每日上限 1,500 次 | 海外候选；必须保存原始 metadata，不能凭回答文本补造来源 |
 | 阿里云百炼 Qwen + DashScope 联网搜索 | 模型联网 API | DashScope 协议支持 \`search_info\` 来源列表和 citation markers；支持 \`turbo\`、\`max\`、\`agent\` 等策略 | 当前检索页未给出可直接核实的统一搜索单价；按模型、地域和搜索策略另行核价 | **国内 PoC 首选**；优先使用 DashScope 原生协议，避免 OpenAI 兼容协议丢失来源字段 |
