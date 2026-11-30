@@ -18,7 +18,7 @@ from app.platform.core.tenancy_models import Tenant
 from app.platform.tenant_uow import PlatformTenantUnitOfWork
 
 
-def enable_geo_for_default_tenant(session: Session) -> Tenant:
+def enable_geo_for_default_tenant(session: Session) -> tuple[Tenant, bool | None]:
     tenant = session.exec(select(Tenant).where(Tenant.code == "default")).one()
     registry = session.get(ModuleRegistry, "geo_monitoring")
     assert registry is not None
@@ -26,6 +26,7 @@ def enable_geo_for_default_tenant(session: Session) -> Tenant:
     assert registry.observed_state == ModuleObservedState.READY
 
     entitlement = session.get(TenantPlanModule, (tenant.plan_id, "geo_monitoring"))
+    previous_entitlement = entitlement.is_enabled if entitlement is not None else None
     if entitlement is None:
         entitlement = TenantPlanModule(
             plan_id=tenant.plan_id,
@@ -37,7 +38,7 @@ def enable_geo_for_default_tenant(session: Session) -> Tenant:
     session.add(entitlement)
     session.commit()
     redis_cache.bump_namespace(CacheNamespace.MODULE_ACCESS)
-    return tenant
+    return tenant, previous_entitlement
 
 
 def test_geo_prompt_permissions_are_seeded_for_tenant_admin(
@@ -71,7 +72,7 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
     superuser_token_headers: dict[str, str],
     normal_user_token_headers: dict[str, str],
 ) -> None:
-    tenant = enable_geo_for_default_tenant(db)
+    tenant, previous_entitlement = enable_geo_for_default_tenant(db)
     prompt_key: uuid.UUID | None = None
     unique_text = f"GeoPilot prompt {uuid.uuid4()}"
     base_url = f"{settings.API_V1_STR}/geo/prompts"
@@ -149,4 +150,12 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
                     )
                 )
                 db.commit()
+        entitlement = db.get(TenantPlanModule, (tenant.plan_id, "geo_monitoring"))
+        if previous_entitlement is None:
+            if entitlement is not None:
+                db.delete(entitlement)
+        elif entitlement is not None:
+            entitlement.is_enabled = previous_entitlement
+            db.add(entitlement)
+        db.commit()
         redis_cache.bump_namespace(CacheNamespace.MODULE_ACCESS)
