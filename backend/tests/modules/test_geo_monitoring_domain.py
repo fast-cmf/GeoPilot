@@ -1,6 +1,10 @@
 import pytest
 
-from app.modules.geo_monitoring.domain.entities import EvidenceKind, RunStatus, SampleStatus
+from app.modules.geo_monitoring.domain.entities import (
+    EvidenceKind,
+    RunStatus,
+    SampleStatus,
+)
 from app.modules.geo_monitoring.domain.policies import (
     require_run_transition,
     require_sample_transition,
