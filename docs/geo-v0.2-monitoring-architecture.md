@@ -179,7 +179,15 @@ V0.2 建议控制在五类核心表：
 - Repository 的查询仍显式包含 tenant 条件；RLS 是第二道边界，不替代应用层检查。
 - 跨租户负向测试在真实 `app_runtime` 角色下运行。
 
-**前置架构任务：** 当前 Platform tenant UoW 的 ORM 自动过滤模型集合由 Platform 内部静态声明，不能让 Platform 反向导入 GEO ORM。新增 GEO 模块前，需要先提供模块可声明 TenantOwned 模型的稳定组合根注册契约，并由 Platform 的 Tenant UoW 消费该注册表；不可通过在 Platform 中直接 import `geo_monitoring.models` 解决。
+**前置架构任务：** 当前 Platform tenant UoW 的 ORM 自动过滤模型集合由 Platform 内部静态声明，不能让 Platform 反向导入 GEO ORM。采用以下注册机制：
+
+- 在共享 `app.modules.contracts` 定义不依赖 SQLModel 的 `TenantOwned` marker。
+- `ModuleDefinition` 增加 `tenant_owned_models: tuple[type[TenantOwned], ...]`；GEO 的每个 tenant-owned ORM model 必须继承 marker，并有真实 `tenant_id` 列。
+- 组合根只收集当前 Edition 已启用模块的声明模型，并将模型类型注册给 Platform Tenant UoW；模型类型不序列化进 Build Manifest，Manifest 仍只保存模块版本、迁移和 OpenAPI 摘要。
+- Platform Tenant UoW 对 Platform 静态模型和组合根注册的业务模型统一执行 ORM 自动过滤、flush 归属校验；所有模块表仍必须有 ENABLE/FORCE RLS policy。
+- `platform.web_api` 暴露稳定的 TenantUnitOfWork context-manager 工厂。API 使用可信 CurrentTenant 激活请求 scope；Worker、Schedule 和 CLI 使用同一公开工厂进入逐租户 UoW。
+
+该方案由组合根把模型类型传入 Platform，不允许 Platform import `geo_monitoring.models`，也不允许 GEO 模块 import `app.platform.tenant_uow` 等内部实现。
 
 API key 在 V0.2 初始 smoke 阶段由平台运维通过环境变量注入，禁止存进普通配置表或返回给前端。若进入客户自带 Key / per-tenant Key 阶段，必须通过 Platform 的 `SensitiveValueProtector` 公开契约加密保存，API 只返回掩码与指纹，不返回明文。
 
