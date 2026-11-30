@@ -10,7 +10,6 @@ from sqlalchemy.orm import with_loader_criteria
 from sqlmodel import Session
 
 from app.modules.contracts import TenantOwned
-
 from app.platform.core.authorization_models import (
     Department,
     Post,
