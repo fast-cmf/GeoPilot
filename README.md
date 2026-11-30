@@ -1,140 +1,74 @@
-# Fast Vben Admin
+# GeoPilot
 
-**中文** | [English](./README.en-US.md)
+**GEO（生成式引擎优化）监测与优化 SaaS**
 
-Fast Vben Admin 是一个面向中后台和多租户 SaaS 场景的模块化全栈管理平台。项目采用“模块化单体 + 构建期 Edition 组合”：FastAPI 提供 API、事务与安全边界，Vue Vben Admin 的 `web-antd` 应用负责管理界面，Platform 提供认证、租户、RBAC、系统管理和基础设施能力，Items、ERP 等业务模块通过统一契约按 Edition 组合交付。
+GeoPilot 面向品牌方、企业市场团队和 SEO/GEO 服务团队，目标是帮助用户观察品牌在 AI 搜索与生成式回答中的可见度、提及、推荐和来源引用，并把监测证据转化为可执行的内容与站点优化任务。
 
-## 在线演示
+> **当前开发状态（2026-11-30）**：V0.1 GEO 专用 Platform 基线已合并到 \`main\`。V0.2 正在进行供应商调研与采集架构评审。当前尚未实现 GEO 监测业务模块、真实 Provider Adapter、监测 Worker 或 GEO 看板；没有进行真实付费 API 调用，也没有生产部署。请勿把规划能力视为已交付功能。
 
-[http://114.132.74.2:5173/auth/login](http://114.132.74.2:5173/auth/login)
+## 产品范围
 
-```text
-租户编码：default
-邮箱：admin@example.com
-密码：changethis
-```
+### 目标产品能力（规划中）
 
-## 开发须知
+- AI 搜索 / 生成式回答监测：按品牌、问题、模型、地区和时间记录回答。
+- 品牌可见度分析：品牌提及、明确推荐、推荐位置及变化趋势。
+- 引用来源分析：区分搜索结果、模型明确引用和人工观察，追踪来源域名。
+- GEO 优化闭环：识别内容与站点问题，形成可执行任务，并按相同采样口径复测。
+- 多租户 SaaS：项目隔离、权限、配额、采样成本和审计。
 
-- 自动化编码模型和协作者开始修改前必须阅读[仓库级 Agent 开发规范](./AGENTS.md)，并继续读取目标目录最近的 `AGENTS.md`。
-- 前端接口类型由后端 OpenAPI Schema 生成。修改 API 后请执行 `pnpm generate:api`，不要手动修改 `src/api/generated` 中的文件。
-- Edition 模块集合以 `editions/<edition>.yaml` 为唯一事实源，Build Manifest、前端模块注册和镜像组合均由构建命令生成。
-- Docker Compose 的默认覆盖配置用于本地热更新，前端地址为 `http://localhost:5174`；生产组合配置使用 `http://localhost:5173`。
+### 当前已实现
 
-## 平台简介
+当前 \`geo\` Edition 只装配 Platform，提供 GEO 产品后续需要的后台基础能力：
 
-项目采用前后端分离的模块化单体架构。后端 API 统一挂载在 `/api/v1`，前端根据 Build Manifest、后端菜单和权限码装配页面、导航与按钮权限。Platform 是所有 Edition 的必选模块，业务模块拥有独立的后端实现、前端页面、数据库 Schema、迁移 namespace 和公开契约。
+- 身份认证、用户、租户和 RBAC。
+- 模块 Edition、访问控制和租户权益基础。
+- 系统配置、组织管理、审计日志、文件服务、通知等 Platform 能力。
+- PostgreSQL、Alembic、Redis、Docker Compose、OpenAPI 生成与 CI 基线。
 
-## 总体架构
+**当前没有 GEO 业务模块。** ERP、Items、CRM 和外包业务不属于 GeoPilot 产品范围。
 
-![Fast Vben Admin 总体架构](./docs/assets/architecture-overview.png)
+## 开发路线
 
-架构由横向业务与技术分层、纵向安全和构建交付体系共同组成：
-
-- **业务应用层**：Platform 应用与 Items、ERP 等可选业务模块并列；采购、销售、库存、财务和统计是 ERP 内部业务域。
-- **统一接入层**：Vue、Nginx、FastAPI 和生成式 OpenAPI Client 构成访问通道，请求依次经过身份认证、可信租户解析、模块访问判定和 RBAC/数据权限。
-- **平台服务层**：Platform 内部划分 Kernel、System 和 Infra 限界上下文；模块引擎统一处理 Edition、模块契约、权益、能力和生命周期。
-- **事件与任务**：跨模块状态变化使用事务 Outbox，消费者通过 Inbox 回执实现幂等，并共享重试、租约、死信和逐租户调度机制。
-- **数据与安全**：Platform 和业务模块拥有独立表所有权；Tenant UoW、ORM 自动过滤、PostgreSQL RLS 与受限运行角色共同构成租户隔离边界。
-- **构建交付**：Edition YAML 生成 Build Manifest、迁移计划、OpenAPI Client 和前后端镜像，并接入扫描、SBOM、签名和发布审计。
-
-图中的 IOA 表示按既定模块契约接入的扩展业务模块；当前仓库实际可用模块及组合始终以 [`editions/`](./editions) 下的 YAML 为准。更完整的边界、状态和验收规则见[模块化架构实施基线](./docs/modular-architecture-implementation.md)。
-
-## 内置能力
-
-### Platform 核心与系统能力
-
-| 模块 | 说明 |
-| --- | --- |
-| 登录与账户安全 | JWT 登录、密码找回与重置、登录限流和验证码、二维码登录、TOTP MFA 与恢复码、个人资料及密码管理。 |
-| 企业身份接入 | 可配置企业 OIDC 单点登录、账户映射、角色映射和账号有效状态同步。 |
-| RBAC | 用户、角色、菜单、权限码、后端权限校验和后端动态菜单。 |
-| 组织管理 | 部门、岗位、用户岗位关联，以及角色级的全部、部门、部门及下级、本人和自定义部门数据权限。 |
-| 多租户 | 共享表租户隔离、成员关系、租户切换与旧会话失效、租户套餐、配额和初始化模板。 |
-| 模块治理 | Edition 装配、模块运行状态、套餐权益、合同例外、租户启用偏好和模块访问缓存。 |
-| 审计与消息 | 登录日志、操作日志、公告发布、站内消息和已读状态管理。 |
-
-### Platform Infra 与开发支撑
-
-| 模块 | 说明 |
-| --- | --- |
-| 参数与字典 | 租户级系统参数、公开参数、字典类型和字典项管理。 |
-| 文件服务 | 文件管理、头像上传、扩展名及大小限制、本地存储和 S3/MinIO 兼容对象存储、私有文件预签名下载。 |
-| 通信配置 | 邮箱、短信渠道、模板和发送日志管理页。 |
-| 代码生成 | 按数据库表结构生成 FastAPI Schema、CRUD 路由骨架、Vben API 封装及列表页的 ZIP 起始模块。 |
-| OpenAPI 契约 | 从当前后端导出 Schema，生成前端 TypeScript 类型和客户端代码。 |
-| 事件与任务 | 事务 Outbox、Inbox 幂等回执、消费者重试与死信、Outbox Worker 和逐租户 Schedule Worker。 |
-| 可观测性 | 健康检查、Prometheus Metrics、Sentry 接入点，以及后端、前端和 Compose CI 工作流。 |
-
-### 业务模块
-
-| 模块 | 定位 | 主要能力 |
+| 版本 | 目标 | 状态 |
 | --- | --- | --- |
-| `items` | 标准业务模块样板 | CRUD、导入、导出、CSV 模板、独立 Schema/迁移和租户隔离。 |
-| `erp` | 企业资源管理模块 | 产品与往来单位、采购、销售、库存、调拨盘点、财务结算、对账、附件、审计和统计分析。 |
+| V0.1 | GEO 专用工程基线：仅 Platform，移除 ERP/Items 业务交付面 | 已合并 |
+| V0.2 | Provider 采集 PoC、统一证据契约、异步任务与预算控制 | 设计评审中 |
+| V0.3 | 品牌/项目/问题管理、定时监测、看板和原始证据 | 未开始 |
+| V0.4 | 信源诊断、GEO 优化建议、同口径复测 | 未开始 |
+| V0.5 | 官网、免费检测、试点客户与成本验证 | 未开始 |
+| V1.0 | 商业首版、套餐/用量治理、生产安全与恢复演练 | 未开始 |
 
-业务模块只能依赖 Platform 稳定公开接口和已声明依赖模块的 `public_api`；可选协作能力通过 Capability 契约选择 Provider，不直接导入其他可选模块实现。
+V0.2 当前优先评估 Qwen DashScope grounded API、Perplexity Agent API，以及作为独立搜索证据源的 DeepSeek Search API。不同 API 搜索结果、模型引用和消费端 App 结果必须分开记录。真实供应商调用须经过单独授权。
 
-## 技术栈
+## 架构
 
-| 技术 | 用途 |
-| --- | --- |
-| Python 3.14、FastAPI、SQLModel、Alembic | 后端服务、数据模型和数据库迁移 |
-| PostgreSQL 17、Redis 8 | 业务数据、缓存、登录限流和临时状态 |
-| Vue 3、Vite、TypeScript、Pinia、Vue Router | 前端应用与状态、路由管理 |
-| Vue Vben Admin、Ant Design Vue | `web-antd` 管理后台界面 |
-| Edition YAML、Build Manifest | 构建期模块组合、版本摘要、迁移和前后端制品一致性 |
-| Tenant UoW、PostgreSQL RLS | API、Worker、Schedule 共用的多租户数据隔离 |
-| Outbox、Inbox、Capability | 跨模块事件、幂等消费和可选能力解耦 |
-| pnpm 11、uv | 前后端依赖与开发工具链 |
-| Docker Compose、Nginx、Mailpit、Adminer、MinIO | 本地与容器化运行、邮件预览、数据库管理和对象存储 |
+采用 **模块化单体 + 构建期 Edition 组合**：
 
-## 演示图
+- 后端：FastAPI、SQLModel、Pydantic、Alembic。
+- 数据：PostgreSQL 17；Redis 用于缓存与受控临时状态。
+- 前端：Vue 3、Vite、TypeScript、Vue Vben Admin（web-antd）。
+- 部署：Docker Compose、Nginx。
+- 安全：多租户 Tenant UoW、PostgreSQL RLS、受限 runtime DB role、后端权限检查。
+- GEO 业务模块将拥有独立 Schema、迁移 namespace、Provider Adapter、任务和证据模型；不把 GEO 业务模型放进 Platform 中央目录。
 
-以下截图来自本项目本地 Compose 环境的默认租户。
+Edition 模块集合以 \`editions/<edition>.yaml\` 为唯一事实源。当前 \`editions/geo.yaml\` 仅包含 Platform；GEO 业务模块完成实现和验收后才会加入。
 
-### 基础概览
-
-| 登录页 | 仪表盘 |
-| --- | --- |
-| ![登录页](./docs/assets/preview-login.png) | ![仪表盘](./docs/assets/preview-dashboard.png) |
-
-| 用户管理 | 字典管理 |
-| --- | --- |
-| ![用户管理](./docs/assets/preview-users.png) | ![字典管理](./docs/assets/preview-dictionaries.png) |
-
-### 租户与权限
-
-| 租户管理 | 角色管理 |
-| --- | --- |
-| ![租户管理](./docs/assets/preview-tenants.png) | ![角色管理](./docs/assets/preview-roles.png) |
-
-| 菜单管理 | 文件管理 |
-| --- | --- |
-| ![菜单管理](./docs/assets/preview-menus.png) | ![文件管理](./docs/assets/preview-files.png) |
-
-### 消息中心
-
-| 公告管理 |
-| --- |
-| ![公告管理](./docs/assets/preview-notices.png) |
-
-## 项目启动
+## 本地开发
 
 ### 环境要求
 
-- Docker Desktop / Docker CLI（推荐的完整本地环境）
-- Python 3.14、[uv](https://docs.astral.sh/uv/)（后端独立开发）
-- Node.js 22.18+、pnpm 11.7+（前端独立开发）
+- Docker Desktop / Docker CLI
+- Python 3.14、uv
+- Node.js 22.18+、pnpm 11.7+
 
-### Docker Compose 本地开发
+### Docker Compose
 
-```powershell
+\`\`\`powershell
 Copy-Item .env.example .env
 docker compose up --build
-```
+\`\`\`
 
-默认服务地址：
+默认本地服务：
 
 | 服务 | 地址 |
 | --- | --- |
@@ -145,115 +79,49 @@ docker compose up --build
 | 邮件预览 | http://localhost:1080 |
 | Adminer | http://localhost:8080 |
 
-默认管理员：
+默认管理员凭据仅供本地开发：
 
-```text
+\`\`\`text
 租户编码：default
 邮箱：admin@example.com
 密码：changethis
-```
+\`\`\`
 
-仅可在本地环境使用上述默认凭据。部署到非本地环境前，必须修改 `SECRET_KEY`、`FIRST_SUPERUSER_PASSWORD`、`POSTGRES_PASSWORD`、CORS 白名单和存储服务凭据。
+部署到非本地环境前，必须更换 \`SECRET_KEY\`、\`FIRST_SUPERUSER_PASSWORD\`、数据库密码、CORS 白名单和存储服务凭据。
 
-需要 MinIO 时，使用 storage profile 启动：
+### 常用验证命令
 
-```powershell
-docker compose --profile storage up --build
-```
-
-MinIO API 地址为 `http://localhost:9000`，控制台地址为 `http://localhost:9001`。
-
-### 本地独立开发
-
-Windows 环境可先执行初始化脚本创建 `.env` 并安装前后端依赖：
-
-```powershell
-pnpm setup
-```
-
-本机已安装并启动 PostgreSQL 与 Redis 时，可用一条命令完成依赖同步、数据库迁移、初始数据写入，并在后台启动 API、Outbox Worker、Schedule Worker 和前端：
-
-```powershell
-pnpm local:up
-```
-
-```powershell
-pnpm local:status
-pnpm local:logs
-pnpm local:down
-```
-
-本地启动命令不管理 PostgreSQL 和 Redis 系统服务。默认前端地址为 `http://localhost:5173`，后端 API 文档为 `http://localhost:8001/docs`。
-
-后端使用本机 PostgreSQL 时，先覆盖 Docker 内部数据库主机名：
-
-```powershell
-$env:POSTGRES_SERVER = 'localhost'
-cd backend
-uv sync
-uv run alembic upgrade head
-uv run python -m app.initial_data
-uv run fastapi dev app/main.py
-```
-
-前端独立启动：
-
-```powershell
-cd frontend
-pnpm install
-pnpm -F @vben/web-antd run dev
-```
-
-### 常用命令
-
-```powershell
+\`\`\`powershell
 pnpm backend:lint
 pnpm backend:test
 pnpm frontend:typecheck
 pnpm frontend:build
 pnpm frontend:e2e
-pnpm generate:api -- --edition erp
-pnpm build:edition -- --edition erp
-pnpm migrate:edition -- --edition erp
-pnpm reconcile:modules -- --edition erp
-```
 
-`pnpm generate:api -- --edition <edition>` 会从指定后端组合导出临时 OpenAPI Schema，分别生成 Platform 和业务模块客户端，无需预先启动 `localhost:8000`。Edition 构建、迁移和运行时对账必须使用同一模块组合。
+pnpm generate:api -- --edition geo
+pnpm build:edition -- --edition geo
+pnpm migrate:edition -- --edition geo
+pnpm reconcile:modules -- --edition geo
+\`\`\`
 
-## 部署
+本地独立开发与部署细节见[开发说明](./docs/development.md)和[部署说明](./docs/deployment.md)。
 
-生产环境使用基础 Compose 文件和生产覆盖文件构建，前端监听 `http://localhost:5173`：
+## 文档入口
 
-```powershell
-Copy-Item .env.example .env
-docker compose -f compose.yml -f compose.production.yml up -d --build
-```
-
-生产配置、迁移策略、文件持久化和 S3/MinIO 配置见 [部署说明](./docs/deployment.md)。
-
-## 文档
-
-- [Agent 开发规范](./AGENTS.md)
-- [本地开发](./docs/development.md)
-- [部署说明](./docs/deployment.md)
-- [API 契约](./docs/api-contract.md)
-- [RBAC 权限](./docs/rbac.md)
+- [GeoPilot 产品需求文档](./docs/geopilot-prd-v2.md)
+- [V0.2 供应商能力与成本矩阵](./docs/geo-v0.2-provider-matrix.md)
+- [V0.2 采集架构](./docs/geo-v0.2-monitoring-architecture.md)
+- [V0.2 实施任务与验收标准](./docs/geo-v0.2-implementation-plan.md)
+- [架构决策记录（ADR）](./docs/adr/README.md)
 - [模块开发指南](./docs/module-guide.md)
-- [模块化产品架构规划](./docs/modular-product-architecture.md)
-- [模块化架构实施基线](./docs/modular-architecture-implementation.md)
-- [架构决策记录](./docs/adr/README.md)
-- [企业 OIDC 配置](./docs/enterprise-oidc.md)
-- [监控说明](./docs/monitoring.md)
-- [常见问题](./docs/faq.md)
+- [仓库开发规范](./AGENTS.md)
+- [开发环境说明](./docs/development.md)
+- [部署说明](./docs/deployment.md)
 
-## 支持项目
+## 产品原则
 
-如果这个项目对你有所帮助，欢迎请我喝杯咖啡。你的支持会成为持续维护和改进项目的动力，感谢每一份鼓励。
-
-<p align="center">
-  <img src="./docs/assets/wechat-pay.jpg" alt="微信收款码" width="280" />
-</p>
-
-## 致谢
-
-本项目基于并参考 [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template) 和 [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin) 的架构与实践。
+- 只报告可追溯的真实采样证据，不编造搜索结果或引用。
+- 不把模型 API 结果冒充 ChatGPT、Gemini、Perplexity 等消费端产品实测。
+- 不混合不同模型、地区、提示词版本和采样方法的数据。
+- 未经批准不执行付费 API 调用，不把 API key 提交到 Git。
+- 不绕过验证码、访问限制或供应商授权边界。
