@@ -150,7 +150,12 @@ def test_registered_tenant_model_enforces_query_and_write_scope() -> None:
                 session.commit()
 
             with PlatformTenantUnitOfWork(session, tenant_a):
-                assert session.exec(select(TenantOwnedFileAsset)).all() == []
+                # The default tenant may already have files from other tests.
+                # Check ownership and absence of the specific foreign row instead
+                # of assuming an empty shared database.
+                visible = session.exec(select(TenantOwnedFileAsset)).all()
+                assert all(asset.tenant_id == tenant_a for asset in visible)
+                assert row_id not in {asset.id for asset in visible}
 
                 session.add(
                     TenantOwnedFileAsset(
@@ -168,6 +173,11 @@ def test_registered_tenant_model_enforces_query_and_write_scope() -> None:
                 session.rollback()
 
             with PlatformTenantUnitOfWork(session, tenant_b):
+                # Positive control: the same query must expose the row to its owner.
+                visible = session.exec(select(TenantOwnedFileAsset)).all()
+                assert all(asset.tenant_id == tenant_b for asset in visible)
+                assert row_id in {asset.id for asset in visible}
+
                 persisted = session.get(TenantOwnedFileAsset, row_id)
                 assert persisted is not None
                 persisted.tenant_id = tenant_a
