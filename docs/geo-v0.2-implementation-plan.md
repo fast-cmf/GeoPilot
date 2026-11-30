@@ -21,10 +21,10 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 | Worker | 职责 | 允许修改的范围 | 交付 |
 | --- | --- | --- | --- |
-| Worker A — Architecture / ADR | 维护供应商矩阵、采集边界、TenantOwned 注册契约、ADR | \`docs/geo-v0.2-*\`、\`docs/adr/0015-*\`、ADR 索引 | 已评审设计、决策和接口契约 |
-| Worker B — Platform tenancy contract | 为业务模块提供稳定 TenantOwned model registration / Tenant UoW 公共契约 | \`backend/app/modules/contracts.py\`、\`backend/app/platform/public_api\`、\`backend/app/platform/web_api.py\`、相关测试 | 不让 Platform 反向导入业务 ORM 的隔离机制 |
-| Worker C — GEO domain / persistence | 建立 GEO 模块、模型、迁移、Repository、API | \`backend/app/modules/geo_monitoring/**\`、\`editions/geo.yaml\`、模块注册组合根、迁移 | 可迁移、可授权、可租户隔离的模块 |
-| Worker D — Provider adapters | 实现 Qwen、Perplexity、DeepSeek adapter 与统一解析 | \`backend/app/modules/geo_monitoring/infrastructure/providers/**\`、provider fixtures | 原始结果、引用、usage、成本字段准确解析 |
+| Worker A — Architecture / ADR | 维护供应商矩阵、采集边界、TenantOwned 注册契约、ADR | `docs/geo-v0.2-*`、`docs/adr/0015-*`、ADR 索引 | 已评审设计、决策和接口契约 |
+| Worker B — Platform tenancy contract | 为业务模块提供稳定 TenantOwned model registration / Tenant UoW 公共契约 | `backend/app/modules/contracts.py`、`backend/app/platform/public_api`、`backend/app/platform/web_api.py`、相关测试 | 不让 Platform 反向导入业务 ORM 的隔离机制 |
+| Worker C — GEO domain / persistence | 建立 GEO 模块、模型、迁移、Repository、API | `backend/app/modules/geo_monitoring/**`、`editions/geo.yaml`、模块注册组合根、迁移 | 可迁移、可授权、可租户隔离的模块 |
+| Worker D — Provider adapters | 实现 Qwen、Perplexity、DeepSeek adapter 与统一解析 | `backend/app/modules/geo_monitoring/infrastructure/providers/**`、provider fixtures | 原始结果、引用、usage、成本字段准确解析 |
 | Worker E — Runtime / QA | Worker 任务领取、重试、预算、Compose、RLS 与端到端验收 | GEO worker、受影响 Compose/CI、测试目录 | 可恢复的异步任务和安全回归报告 |
 
 说明：以上是任务边界，不表示当前环境已创建多个独立 Agent。若后续可用真正的 Worker 执行器，再按此边界分派；否则由当前开发流程串行执行并逐项 review。
@@ -43,20 +43,20 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 ### Phase 1 — Platform tenancy contract（P0）
 
-- [ ] 为 \`ModuleDefinition\` 增加业务模块 TenantOwned model 声明或等价的稳定注册契约。
+- [ ] 为 `ModuleDefinition` 增加业务模块 TenantOwned model 声明或等价的稳定注册契约。
 - [ ] 由组合根收集启用模块声明的 TenantOwned models；Platform 不得 import GEO 模型。
 - [ ] 扩展 Platform Tenant UoW，使 ORM criteria 和 RLS context 使用同一个可信 tenant scope。
 - [ ] 为新注册机制增加重复注册、未注册、错误模型和跨租户负向测试。
-- [ ] 验证 \`app_runtime\` 角色无 tenant scope 时无法读写 GEO 表。
+- [ ] 验证 `app_runtime` 角色无 tenant scope 时无法读写 GEO 表。
 - [ ] 验证 API、Worker 与 Schedule 使用相同租户隔离边界。
 
 退出门禁：业务模块可声明自己的 tenant-owned ORM 模型，Platform 无反向依赖，隔离测试在 app_runtime 真实角色下通过。
 
 ### Phase 2 — GEO module skeleton（P0）
 
-- [ ] 创建 \`geo_monitoring\` 模块目录与 ModuleDefinition。
-- [ ] 将 \`geo_monitoring\` 加入 \`editions/geo.yaml\`，不启用其他无关业务模块。
-- [ ] 新建 \`geo\` schema 与独立 Alembic namespace。
+- [ ] 创建 `geo_monitoring` 模块目录与 ModuleDefinition。
+- [ ] 将 `geo_monitoring` 加入 `editions/geo.yaml`，不启用其他无关业务模块。
+- [ ] 新建 `geo` schema 与独立 Alembic namespace。
 - [ ] 建立 prompt、run、sample、provider_attempt、evidence 五类表。
 - [ ] 所有 GEO 表设置 tenant_id、RLS、FORCE RLS、索引与唯一约束。
 - [ ] 增加 permission prefix、menu 声明和 API 路由访问检查。
@@ -108,7 +108,7 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 - [ ] 实现 Prompt CRUD 的最小读写 API。
 - [ ] 实现 Monitor Run 创建、列表、详情、取消 API。
-- [ ] 所有路由执行 \`require_module_access("geo_monitoring", permission)\`。
+- [ ] 所有路由执行 `require_module_access("geo_monitoring", permission)`。
 - [ ] 生成 GEO 专属 API client 并检查 OpenAPI drift。
 - [ ] 增加跨租户读写负向 API tests。
 - [ ] 增加 Compose geo-monitor-worker service。
