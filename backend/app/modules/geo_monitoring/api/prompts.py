@@ -79,13 +79,20 @@ def create_prompt(
     session: SessionDep,
     tenant: CurrentTenant,
 ) -> GeoPromptPublic:
-    prompt = get_prompt_service(session).create_prompt(
-        tenant_id=tenant.tenant_id,
-        text=body.text,
-        locale=body.locale,
-    )
-    commit_or_conflict(session)
-    session.refresh(prompt)
+    try:
+        prompt = get_prompt_service(session).create_prompt(
+            tenant_id=tenant.tenant_id,
+            text=body.text,
+            locale=body.locale,
+        )
+        commit_or_conflict(session)
+        session.refresh(prompt)
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Prompt could not be created; retry the request",
+        ) from exc
     return GeoPromptPublic.model_validate(prompt)
 
 
@@ -132,6 +139,12 @@ def create_prompt_version(
             raise HTTPException(status_code=404, detail="Prompt not found")
         commit_or_conflict(session)
         session.refresh(prompt)
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Prompt version conflict; retry the request",
+        ) from exc
     except HTTPException:
         raise
     return GeoPromptPublic.model_validate(prompt)
