@@ -47,17 +47,37 @@ def test_geo_rls_and_composite_foreign_keys_under_runtime_role() -> None:
             scope(tenant_id)
             ids = [uuid.uuid4() for _ in GEO_TENANT_MODELS]
             payloads = [
-                dict(prompt_key=uuid.uuid4(), version=1, text="Example question",
-                     locale="zh-CN", is_active=True),
-                dict(prompt_version_id=ids[0], idempotency_key=str(ids[1]),
-                     requested_samples=1, surface_id="mock", sampling_method="mock",
-                     status="queued"),
-                dict(run_id=ids[1], sample_index=1, surface_kind="model_grounded_api",
-                     surface_id="mock", protocol="mock", locale="zh-CN",
-                     sampling_method="mock", status="queued"),
-                dict(sample_id=ids[2], attempt_no=1, cost_status="unknown"),
-                dict(sample_id=ids[2], evidence_kind="provider_search_result",
-                     source_key="source-1"),
+                {
+                    "prompt_key": uuid.uuid4(),
+                    "version": 1,
+                    "text": "Example question",
+                    "locale": "zh-CN",
+                    "is_active": True,
+                },
+                {
+                    "prompt_version_id": ids[0],
+                    "idempotency_key": str(ids[1]),
+                    "requested_samples": 1,
+                    "surface_id": "mock",
+                    "sampling_method": "mock",
+                    "status": "queued",
+                },
+                {
+                    "run_id": ids[1],
+                    "sample_index": 1,
+                    "surface_kind": "model_grounded_api",
+                    "surface_id": "mock",
+                    "protocol": "mock",
+                    "locale": "zh-CN",
+                    "sampling_method": "mock",
+                    "status": "queued",
+                },
+                {"sample_id": ids[2], "attempt_no": 1, "cost_status": "unknown"},
+                {
+                    "sample_id": ids[2],
+                    "evidence_kind": "provider_search_result",
+                    "source_key": "source-1",
+                },
             ]
             for model, row_id, values in zip(
                 GEO_TENANT_MODELS, ids, payloads, strict=True
