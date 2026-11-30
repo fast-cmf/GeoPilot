@@ -91,7 +91,8 @@ class GeoMonitorRunService:
             )
             expected_values = sample_spec.model_values()
             same_request = (
-                existing.prompt_version_id == prompt_version_id
+                existing.created_by == created_by
+                and existing.prompt_version_id == prompt_version_id
                 and existing.requested_samples == requested_samples
                 and existing.surface_id == surface_id
                 and existing.sampling_method == sampling_method
@@ -169,11 +170,12 @@ class GeoMonitorRunService:
         require_run_transition(current, RunStatus.CANCELLED)
         for sample in samples:
             sample_status = SampleStatus(sample.status)
-            if sample_status is SampleStatus.QUEUED:
-                require_sample_transition(
-                    sample_status, SampleStatus.CANCELLED
+            if sample_status is not SampleStatus.QUEUED:
+                raise RunStateConflictError(
+                    "A run with leased or dispatched samples cannot be cancelled"
                 )
-                sample.status = SampleStatus.CANCELLED
+            require_sample_transition(sample_status, SampleStatus.CANCELLED)
+            sample.status = SampleStatus.CANCELLED
         run.status = RunStatus.CANCELLED
         self.repository.save_run(run)
         self.repository.save_samples(samples)
