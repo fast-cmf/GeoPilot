@@ -198,11 +198,11 @@ def enforce_platform_write_scope(
     for entity in (*session.new, *session.dirty):
         if not isinstance(entity, get_tenant_scoped_models()):
             continue
-        if entity.tenant_id != tenant_id:
-            raise PlatformTenantScopeError(
-                f"{type(entity).__name__} tenant_id does not match the active tenant"
-            )
         if entity in session.dirty and inspect(entity).attrs.tenant_id.history.has_changes():
             raise PlatformTenantScopeError(
                 f"{type(entity).__name__} tenant_id is immutable"
+            )
+        if entity.tenant_id != tenant_id:
+            raise PlatformTenantScopeError(
+                f"{type(entity).__name__} tenant_id does not match the active tenant"
             )
