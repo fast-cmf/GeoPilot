@@ -115,6 +115,7 @@ jobs:
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
           tests/api/routes/test_geo_prompts.py
+          tests/api/routes/test_geo_runs.py
           tests/modules/test_geo_monitoring_domain.py
           tests/modules/test_geo_monitoring_models.py
           tests/modules/test_geo_monitoring_rls.py
@@ -156,6 +157,7 @@ jobs:
           tests/modules/test_migration_manifest.py
           tests/modules/test_geo_edition.py
           tests/api/routes/test_geo_prompts.py
+          tests/api/routes/test_geo_runs.py
           tests/modules/test_geo_monitoring_domain.py
           tests/modules/test_geo_monitoring_models.py
           tests/modules/test_manifest.py
