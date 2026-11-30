@@ -49,8 +49,15 @@ def test_platform_core_does_not_import_business_modules() -> None:
         if path.name == "web_api.py":
             continue
         imports = imported_modules(path)
+        business_module_prefixes = (
+            "app.modules.items",
+            "app.modules.erp",
+            "app.modules.geo_monitoring",
+        )
         violations = sorted(
-            imported for imported in imports if imported.startswith("app.modules.items")
+            imported
+            for imported in imports
+            if imported.startswith(business_module_prefixes)
         )
         assert not violations, f"{path.relative_to(BACKEND_ROOT)} imports {violations}"
 
@@ -60,6 +67,8 @@ def test_platform_core_has_no_reverse_dependencies() -> None:
         "app.api.routes",
         "app.models",
         "app.modules.items",
+        "app.modules.erp",
+        "app.modules.geo_monitoring",
         "app.platform.infra",
     )
     for path in python_files(PLATFORM_CORE_ROOT):
