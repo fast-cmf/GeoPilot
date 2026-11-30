@@ -15,6 +15,7 @@ from app.platform.core.runtime_models import (
     TenantPlanModule,
 )
 from app.platform.core.tenancy_models import Tenant
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 
 
 def enable_geo_for_default_tenant(session: Session) -> Tenant:
@@ -43,24 +44,25 @@ def test_geo_prompt_permissions_are_seeded_for_tenant_admin(
     db: Session,
 ) -> None:
     tenant = db.exec(select(Tenant).where(Tenant.code == "default")).one()
-    menus = db.exec(
-        select(Menu).where(Menu.permission_code.in_(PERMISSIONS))
-    ).all()
-    assert {menu.permission_code for menu in menus} == set(PERMISSIONS)
-    assert all(menu.type == "button" and not menu.is_visible for menu in menus)
-
-    admin = db.exec(
-        select(Role).where(
-            Role.tenant_id == tenant.id,
-            Role.code == "admin",
-        )
-    ).one()
-    assigned = set(
-        db.exec(
-            select(RoleMenu.menu_id).where(RoleMenu.role_id == admin.id)
+    with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+        menus = db.exec(
+            select(Menu).where(Menu.permission_code.in_(PERMISSIONS))
         ).all()
-    )
-    assert {menu.id for menu in menus}.issubset(assigned)
+        assert {menu.permission_code for menu in menus} == set(PERMISSIONS)
+        assert all(menu.type == "button" and not menu.is_visible for menu in menus)
+
+        admin = db.exec(
+            select(Role).where(
+                Role.tenant_id == tenant.id,
+                Role.code == "admin",
+            )
+        ).one()
+        assigned = set(
+            db.exec(
+                select(RoleMenu.menu_id).where(RoleMenu.role_id == admin.id)
+            ).all()
+        )
+        assert {menu.id for menu in menus}.issubset(assigned)
 
 
 def test_geo_prompt_api_creates_versions_lists_and_deactivates(
@@ -139,11 +141,12 @@ def test_geo_prompt_api_creates_versions_lists_and_deactivates(
         assert latest_inactive.json()["is_active"] is False
     finally:
         if prompt_key is not None:
-            db.exec(
-                delete(GeoPrompt).where(
-                    GeoPrompt.tenant_id == tenant.id,
-                    GeoPrompt.prompt_key == prompt_key,
+            with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+                db.exec(
+                    delete(GeoPrompt).where(
+                        GeoPrompt.tenant_id == tenant.id,
+                        GeoPrompt.prompt_key == prompt_key,
+                    )
                 )
-            )
-            db.commit()
+                db.commit()
         redis_cache.bump_namespace(CacheNamespace.MODULE_ACCESS)
