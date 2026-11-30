@@ -59,6 +59,19 @@ class GeoPromptRepository:
         )
         return self.session.exec(statement).first()
 
+    def list_versions(
+        self, *, tenant_id: uuid.UUID, prompt_key: uuid.UUID
+    ) -> list[GeoPrompt]:
+        statement = (
+            select(GeoPrompt)
+            .where(
+                GeoPrompt.tenant_id == tenant_id,
+                GeoPrompt.prompt_key == prompt_key,
+            )
+            .order_by(col(GeoPrompt.version).desc())
+        )
+        return list(self.session.exec(statement).all())
+
     def list_active(
         self,
         *,
