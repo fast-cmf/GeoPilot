@@ -111,9 +111,8 @@ def tenant_owned_test_table():
     TenantOwnedTestBase.metadata.drop_all(engine)
 
 
-def test_registered_tenant_model_enforces_query_and_write_scope(
-    tenant_owned_test_table,
-) -> None:
+@pytest.mark.usefixtures("tenant_owned_test_table")
+def test_registered_tenant_model_enforces_query_and_write_scope() -> None:
     tenant_a = uuid.uuid4()
     tenant_b = uuid.uuid4()
     row = TenantOwnedTestRow(tenant_id=tenant_b)
