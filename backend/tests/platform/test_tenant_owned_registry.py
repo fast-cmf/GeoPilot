@@ -1,5 +1,5 @@
-import uuid
 from types import SimpleNamespace
+import uuid
 
 import pytest
 from sqlalchemy import delete
