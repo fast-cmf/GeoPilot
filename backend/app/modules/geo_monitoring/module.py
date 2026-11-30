@@ -1,8 +1,8 @@
 """Composition contract for the GEO persistence module."""
 
 from app.modules.contracts import MigrationSpec, ModuleDefinition
-from app.modules.geo_monitoring.api.prompts import router as prompts_router
 from app.modules.geo_monitoring.api.runs import router as runs_router
+from app.modules.geo_monitoring.api.prompts import router as prompts_router
 from app.modules.geo_monitoring.infrastructure.models import GEO_TENANT_MODELS
 from app.modules.geo_monitoring.permissions import MODULE_CODE, PERMISSION_PREFIX
 
