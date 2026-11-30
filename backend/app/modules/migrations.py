@@ -105,7 +105,9 @@ def migrate_edition(*, edition: str) -> list[str]:
     manifest = migration_manifest(edition=edition)
     modules = [module.code for module in manifest.modules]
     definitions = get_module_definitions()
-    configure_tenant_owned_models(definitions[module.code] for module in manifest.modules)
+    configure_tenant_owned_models(
+        definitions[module.code] for module in manifest.modules
+    )
     with engine.connect() as connection:
         connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY})
         runtime_initialized = False
