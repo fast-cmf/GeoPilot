@@ -18,7 +18,11 @@ from sqlmodel import Field, SQLModel
 
 from app.core.clock import get_datetime_utc
 from app.modules.contracts import TenantOwned
-from app.modules.geo_monitoring.domain.entities import CostStatus, RunStatus, SampleStatus
+from app.modules.geo_monitoring.domain.entities import (
+    CostStatus,
+    RunStatus,
+    SampleStatus,
+)
 
 
 class GeoTenantRow(SQLModel, TenantOwned):
