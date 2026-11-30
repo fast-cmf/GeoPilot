@@ -92,6 +92,6 @@ Fast-Vben-Admin 模块化单体 + GEO Edition；复用 Platform 的身份、租�
 
 ## 8. 当前状态与未完成事项
 
-截至本次文档制定，GEO 专用 Edition 与部分 CI/启动裁剪已提交至 PR #1；最新可验证代码提交 c96445b 的 Module Editions 通过，Backend、Frontend、Docker Compose、Release Supply Chain 未通过。尚未合并、尚未完成旧业务源码清理，也没有验证真实模型采集及客户付费。不能将文档、提交或模拟结果称为已完成产品。
+截至 2026-11-30，PR #1 已将 Geo Edition 裁剪为仅包含 Platform：`editions/geo.yaml` 与后端模块注册表均只包含 Platform；ERP/Items 业务源码、业务迁移、专属测试及前端页面/API 已从分支删除。历史 `erp:` 与 `business:item:` 权限前缀仅保留隔离识别，避免旧权限被误判为 Platform 权限。上一轮完整 CI（commit `8ecaf14`）七项检查全部通过；本次遗留测试清理和文档更新仍须通过最新 CI 后才能合并。PR #1 仍为 Draft、未合并。GEO 监测采集、真实模型/搜索引擎接入、客户付费和生产部署均未验证。不能将文档、提交或模拟结果称为已完成产品。
 
 下一步：查失败日志并修复 GEO 公共框架门禁，清理或隔离无关依赖，确保权限和安全测试覆盖不缩水；随后进行 V0.2 采集 PoC。未经用户确认不部署生产、不调用付费服务。
