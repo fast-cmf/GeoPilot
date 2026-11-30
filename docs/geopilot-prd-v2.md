@@ -92,6 +92,8 @@ Fast-Vben-Admin 模块化单体 + GEO Edition；复用 Platform 的身份、租�
 
 ## 8. 当前状态与未完成事项
 
-截至 2026-11-30，PR #1 已将 Geo Edition 裁剪为仅包含 Platform：`editions/geo.yaml` 与后端模块注册表均只包含 Platform；ERP/Items 业务源码、业务迁移、专属测试及前端页面/API 已从分支删除。历史 `erp:` 与 `business:item:` 权限前缀仅保留隔离识别，避免旧权限被误判为 Platform 权限。上一轮完整 CI（commit `8ecaf14`）七项检查全部通过；本次遗留测试清理和文档更新仍须通过最新 CI 后才能合并。PR #1 仍为 Draft、未合并。GEO 监测采集、真实模型/搜索引擎接入、客户付费和生产部署均未验证。不能将文档、提交或模拟结果称为已完成产品。
+截至 2026-11-30，PR #1 已通过 Squash 合并到 `main`，合并提交为 `5b4de254`。Geo Edition 当前只装配 Platform；ERP/Items 业务模块、迁移和前端业务页面不属于 Geo Edition。PR #1 的七项 required CI checks 均通过。历史权限前缀识别仍保留为 fail-closed 兼容保护，不代表相关业务模块仍在交付范围。
 
-下一步：查失败日志并修复 GEO 公共框架门禁，清理或隔离无关依赖，确保权限和安全测试覆盖不缩水；随后进行 V0.2 采集 PoC。未经用户确认不部署生产、不调用付费服务。
+V0.2 已完成第一轮公开供应商文档调研与采集架构设计，见 [供应商矩阵](./geo-v0.2-provider-matrix.md)、[采集架构](./geo-v0.2-monitoring-architecture.md)、[实施任务](./geo-v0.2-implementation-plan.md) 和 [ADR-0015](./adr/0015-geo-provider-sampling-boundary.md)。目前尚未创建 GEO 业务模块、数据库迁移、Provider Adapter 或监测 Worker；也未进行真实供应商调用、付费 smoke test、客户试点或生产部署。不得将设计文档、mock 结果或 API 能力说明称为已完成产品。
+
+下一步先完成 TenantOwned 模型注册与租户隔离公共契约，再创建 `geo_monitoring` 模块、provider mock adapters 和异步采集 Worker。真实供应商调用须在用户明确批准供应商、账号、区域、API key 配置方式和费用上限后执行。
