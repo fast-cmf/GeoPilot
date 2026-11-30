@@ -11,7 +11,7 @@ python -m app.backend_pre_start
 python -m app.platform.provision_db_roles
 
 # Run the selected edition under the module migration orchestrator
-python -m app.modules.migrate --edition "${APP_EDITION:-suite}"
+python -m app.modules.migrate --edition "${APP_EDITION:-geo}"
 
 # New tables created by the selected migrations must be visible to the runtime role.
 python -m app.platform.provision_db_roles

@@ -278,7 +278,7 @@ $python = Join-Path $backend ".venv\Scripts\python.exe"
 $adminUser = $env:POSTGRES_USER
 $adminPassword = $env:POSTGRES_PASSWORD
 
-Write-Host "Provisioning database role and applying suite migrations..."
+Write-Host "Provisioning database role and applying selected edition migrations..."
 Push-Location $backend
 try {
   Invoke-Checked $python @("-m", "app.platform.provision_db_roles")

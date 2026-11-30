@@ -29,6 +29,7 @@ from app.models import (
     UserRole,
     UserSession,
 )
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from app.storage import delete_stored_file
 from tests.utils.utils import (
     get_superuser_token_headers,
@@ -63,9 +64,11 @@ def test_users_and_roles_are_isolated_between_tenants(
         code=role_code,
         name="Other tenant role",
     )
-    db.add(tenant_role)
-    db.commit()
-    db.refresh(tenant_role)
+    with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+        db.add(tenant_role)
+        db.flush()
+        tenant_role_id = tenant_role.id
+        db.commit()
     tenant_user = crud.create_user(
         session=db,
         user_create=UserCreate(email=random_email(), password=random_lower_string()),
@@ -82,12 +85,12 @@ def test_users_and_roles_are_isolated_between_tenants(
             headers=superuser_token_headers,
         )
         assert roles_response.status_code == 200
-        assert str(tenant_role.id) not in {
+        assert str(tenant_role_id) not in {
             role["id"] for role in roles_response.json()["items"]
         }
         assert (
             client.get(
-                f"{settings.API_V1_STR}/roles/{tenant_role.id}",
+                f"{settings.API_V1_STR}/roles/{tenant_role_id}",
                 headers=superuser_token_headers,
             ).status_code
             == 404
@@ -120,28 +123,32 @@ def test_users_and_roles_are_isolated_between_tenants(
         assignment_response = client.put(
             f"{settings.API_V1_STR}/users/{default_user.id}/roles",
             headers=superuser_token_headers,
-            json={"role_ids": [str(tenant_role.id)]},
+            json={"role_ids": [str(tenant_role_id)]},
         )
         assert assignment_response.status_code == 400
 
-        db.add(
-            UserRole(
-                user_id=default_user.id,
-                role_id=tenant_role.id,
-                tenant_id=tenant.id,
+        with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+            db.add(
+                UserRole(
+                    user_id=default_user.id,
+                    role_id=tenant_role_id,
+                    tenant_id=tenant.id,
+                )
             )
-        )
-        try:
-            db.commit()
-            raise AssertionError("Cross-tenant role binding unexpectedly succeeded")
-        except IntegrityError:
-            db.rollback()
+            try:
+                db.commit()
+                raise AssertionError("Cross-tenant role binding unexpectedly succeeded")
+            except IntegrityError:
+                db.rollback()
     finally:
         db.delete(default_user)
         db.delete(tenant_user)
         db.commit()
-        db.delete(tenant_role)
-        db.commit()
+        with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+            tenant_role = db.get(Role, tenant_role_id)
+            assert tenant_role is not None
+            db.delete(tenant_role)
+            db.commit()
         db.delete(tenant)
         db.commit()
         delete_default_role = client.delete(
@@ -279,18 +286,19 @@ def test_organization_resources_are_isolated_between_tenants(
             == 400
         )
 
-        db.add(
-            UserPost(
-                user_id=current_user["id"],
-                post_id=default_post_id,
-                tenant_id=tenant_id,
+        with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+            db.add(
+                UserPost(
+                    user_id=uuid.UUID(current_user["id"]),
+                    post_id=uuid.UUID(default_post_id),
+                    tenant_id=uuid.UUID(tenant_id),
+                )
             )
-        )
-        try:
-            db.commit()
-            raise AssertionError("Cross-tenant post binding unexpectedly succeeded")
-        except IntegrityError:
-            db.rollback()
+            try:
+                db.commit()
+                raise AssertionError("Cross-tenant post binding unexpectedly succeeded")
+            except IntegrityError:
+                db.rollback()
 
         switch_back_response = client.post(
             f"{settings.API_V1_STR}/tenants/switch",
@@ -321,19 +329,20 @@ def test_organization_resources_are_isolated_between_tenants(
         if tenant_id is not None:
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
-                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant.id))
-                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant.id))
-                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant.id))
-                db.exec(
-                    delete(TenantMembership).where(
-                        TenantMembership.tenant_id == tenant.id
+                with PlatformTenantUnitOfWork(db, tenant.id, privileged=True):
+                    db.exec(delete(UserSession).where(UserSession.tenant_id == tenant.id))
+                    db.exec(delete(UserPost).where(UserPost.tenant_id == tenant.id))
+                    db.exec(delete(UserRole).where(UserRole.tenant_id == tenant.id))
+                    db.exec(
+                        delete(TenantMembership).where(
+                            TenantMembership.tenant_id == tenant.id
+                        )
                     )
-                )
-                for role in db.exec(
-                    select(Role).where(Role.tenant_id == tenant.id)
-                ).all():
-                    db.delete(role)
-                db.commit()
+                    for role in db.exec(
+                        select(Role).where(Role.tenant_id == tenant.id)
+                    ).all():
+                        db.delete(role)
+                    db.commit()
                 db.delete(tenant)
                 db.commit()
 
@@ -404,10 +413,12 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             openid=shared_social_openid,
             social_client_id=uuid.UUID(default_social_client_id),
         )
-        db.add(default_social_user)
-        db.commit()
-        db.refresh(default_social_user)
-        social_user_ids.append(default_social_user.id)
+        with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID, privileged=True):
+            db.add(default_social_user)
+            db.commit()
+            db.refresh(default_social_user)
+            default_social_user_id = default_social_user.id
+        social_user_ids.append(default_social_user_id)
 
         tenant_response = client.post(
             f"{settings.API_V1_STR}/tenants",
@@ -550,10 +561,12 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             openid=shared_social_openid,
             social_client_id=uuid.UUID(tenant_social_client_id),
         )
-        db.add(tenant_social_user)
-        db.commit()
-        db.refresh(tenant_social_user)
-        social_user_ids.append(tenant_social_user.id)
+        with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+            db.add(tenant_social_user)
+            db.commit()
+            db.refresh(tenant_social_user)
+            tenant_social_user_id = tenant_social_user.id
+        social_user_ids.append(tenant_social_user_id)
 
         tenant_social_clients_response = client.get(
             f"{settings.API_V1_STR}/social/clients",
@@ -580,7 +593,7 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
         )
         assert default_social_users_response.status_code == 200
         assert {item["id"] for item in default_social_users_response.json()["items"]} == {
-            str(default_social_user.id)
+            str(default_social_user_id)
         }
         tenant_social_users_response = client.get(
             f"{settings.API_V1_STR}/social/users",
@@ -589,11 +602,11 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
         )
         assert tenant_social_users_response.status_code == 200
         assert {item["id"] for item in tenant_social_users_response.json()["items"]} == {
-            str(tenant_social_user.id)
+            str(tenant_social_user_id)
         }
         assert (
             client.get(
-                f"{settings.API_V1_STR}/social/users/{default_social_user.id}",
+                f"{settings.API_V1_STR}/social/users/{default_social_user_id}",
                 headers=tenant_headers,
             ).status_code
             == 404
@@ -601,10 +614,16 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
     finally:
         db.rollback()
         db.expire_all()
-        if social_user_ids:
-            db.exec(delete(SocialUser).where(SocialUser.id.in_(social_user_ids)))
-        if social_client_ids:
-            db.exec(delete(SocialClient).where(SocialClient.id.in_(social_client_ids)))
+        cleanup_tenants = [DEFAULT_TENANT_ID]
+        if tenant_id is not None:
+            cleanup_tenants.append(uuid.UUID(tenant_id))
+        for scoped_tenant in cleanup_tenants:
+            with PlatformTenantUnitOfWork(db, scoped_tenant, privileged=True):
+                if social_user_ids:
+                    db.exec(delete(SocialUser).where(SocialUser.id.in_(social_user_ids)))
+                if social_client_ids:
+                    db.exec(delete(SocialClient).where(SocialClient.id.in_(social_client_ids)))
+                db.commit()
         if oauth_client_ids:
             db.exec(
                 delete(OAuth2AccessToken).where(
@@ -623,15 +642,16 @@ def test_oauth2_and_social_resources_are_isolated_between_tenants(
             db.exec(delete(OAuth2Client).where(OAuth2Client.id.in_(oauth_client_ids)))
         db.commit()
         if tenant_id is not None:
-            db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
-            db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
-            db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
-            db.exec(
-                delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
-            )
-            for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
-                db.delete(role)
-            db.commit()
+            with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
+                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
+                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
+                db.exec(
+                    delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
+                )
+                for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
+                    db.delete(role)
+                db.commit()
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
                 db.delete(tenant)
@@ -904,15 +924,16 @@ def test_files_messages_channels_and_logs_are_isolated_between_tenants(
             db.exec(delete(MailAccount).where(MailAccount.id.in_(mail_account_ids)))
         db.commit()
         if tenant_id is not None:
-            db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
-            db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
-            db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
-            db.exec(
-                delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
-            )
-            for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
-                db.delete(role)
-            db.commit()
+            with PlatformTenantUnitOfWork(db, uuid.UUID(tenant_id), privileged=True):
+                db.exec(delete(UserSession).where(UserSession.tenant_id == tenant_id))
+                db.exec(delete(UserPost).where(UserPost.tenant_id == tenant_id))
+                db.exec(delete(UserRole).where(UserRole.tenant_id == tenant_id))
+                db.exec(
+                    delete(TenantMembership).where(TenantMembership.tenant_id == tenant_id)
+                )
+                for role in db.exec(select(Role).where(Role.tenant_id == tenant_id)).all():
+                    db.delete(role)
+                db.commit()
             tenant = db.get(Tenant, tenant_id)
             if tenant is not None:
                 db.delete(tenant)

@@ -7,9 +7,10 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.database import engine
 from app.modules.access import reconcile_module_runtime, set_module_observed_state
-from app.modules.manifest import build_manifest
+from app.modules.manifest import BuildManifest, build_manifest, load_manifest_file
 from app.modules.outbox import enqueue_event
 from app.modules.platform_events import ModuleObservedStateChangedV1
 from app.modules.registry import get_module_definitions
@@ -19,9 +20,22 @@ logger = logging.getLogger(__name__)
 MIGRATION_LOCK_KEY = 921_735_021
 
 
+def migration_manifest(*, edition: str) -> BuildManifest:
+    """Use the verified build artifact in containers, without a Git checkout."""
+    if settings.BUILD_MANIFEST_PATH is None:
+        return build_manifest(edition=edition)
+    manifest = load_manifest_file(settings.BUILD_MANIFEST_PATH)
+    if manifest.edition != edition:
+        raise ValueError(
+            f"Migration edition {edition!r} does not match build manifest "
+            f"{manifest.edition!r}"
+        )
+    return manifest
+
+
 def migration_order(*, edition: str) -> list[str]:
     """Return the dependency-resolved modules that the edition will migrate."""
-    return [module.code for module in build_manifest(edition=edition).modules]
+    return [module.code for module in migration_manifest(edition=edition).modules]
 
 
 def module_alembic_config(namespace: str) -> Config:
@@ -88,7 +102,7 @@ def migrate_edition(*, edition: str) -> list[str]:
     namespace is always run first because Manifest dependency resolution puts it
     first for every supported edition.
     """
-    manifest = build_manifest(edition=edition)
+    manifest = migration_manifest(edition=edition)
     modules = [module.code for module in manifest.modules]
     definitions = get_module_definitions()
     with engine.connect() as connection:

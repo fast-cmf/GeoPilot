@@ -3,7 +3,9 @@ from sqlmodel import Session, delete, select
 
 from app import crud
 from app.core.config import settings
+from app.core.tenancy import DEFAULT_TENANT_ID
 from app.models import Menu, Post, Role, RoleMenu, UserCreate, UserPost, UserRole
+from app.platform.tenant_uow import PlatformTenantUnitOfWork
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_lower_string
 
@@ -86,31 +88,32 @@ def test_delete_post_with_users_is_blocked(
     db: Session,
     superuser_token_headers: dict[str, str],
 ) -> None:
-    post = Post(code=f"post_{random_lower_string()}", name="Bound post")
-    user = crud.create_user(
-        session=db,
-        user_create=UserCreate(
-            email=f"{random_lower_string()}@example.com",
-            password=random_lower_string(),
-        ),
-    )
-    db.add(post)
-    db.flush()
-    db.add(UserPost(user_id=user.id, post_id=post.id))
-    db.commit()
-
-    try:
-        response = client.delete(
-            f"{settings.API_V1_STR}/posts/{post.id}",
-            headers=superuser_token_headers,
+    with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+        post = Post(code=f"post_{random_lower_string()}", name="Bound post")
+        user = crud.create_user(
+            session=db,
+            user_create=UserCreate(
+                email=f"{random_lower_string()}@example.com",
+                password=random_lower_string(),
+            ),
         )
-        assert response.status_code == 400
-        assert response.json()["message"] == "Post has users"
-    finally:
-        db.exec(delete(UserPost).where(UserPost.user_id == user.id))
-        db.delete(user)
-        db.delete(post)
+        db.add(post)
+        db.flush()
+        db.add(UserPost(user_id=user.id, post_id=post.id))
         db.commit()
+
+        try:
+            response = client.delete(
+                f"{settings.API_V1_STR}/posts/{post.id}",
+                headers=superuser_token_headers,
+            )
+            assert response.status_code == 400
+            assert response.json()["message"] == "Post has users"
+        finally:
+            db.exec(delete(UserPost).where(UserPost.user_id == user.id))
+            db.delete(user)
+            db.delete(post)
+            db.commit()
 
 
 def test_normal_user_cannot_read_posts(
@@ -127,39 +130,40 @@ def test_normal_user_cannot_read_posts(
 def test_non_superuser_with_post_permission_can_read_posts(
     client: TestClient, db: Session
 ) -> None:
-    password = random_lower_string()
-    user = crud.create_user(
-        session=db,
-        user_create=UserCreate(
-            email=f"{random_lower_string()}@example.com",
-            password=password,
-        ),
-    )
-    role = Role(
-        code=f"post_manager_{random_lower_string()}",
-        name="Post manager",
-        is_active=True,
-    )
-    db.add(role)
-    db.flush()
-    post_list_menu = db.exec(
-        select(Menu).where(Menu.permission_code == "system:post:list")
-    ).first()
-    assert post_list_menu
-    db.add(UserRole(user_id=user.id, role_id=role.id))
-    db.add(RoleMenu(role_id=role.id, menu_id=post_list_menu.id))
-    db.commit()
-
-    headers = user_authentication_headers(
-        client=client,
-        email=user.email,
-        password=password,
-    )
-    try:
-        response = client.get(f"{settings.API_V1_STR}/posts", headers=headers)
-        assert response.status_code == 200
-        assert "items" in response.json()
-    finally:
-        db.delete(user)
-        db.delete(role)
+    with PlatformTenantUnitOfWork(db, DEFAULT_TENANT_ID):
+        password = random_lower_string()
+        user = crud.create_user(
+            session=db,
+            user_create=UserCreate(
+                email=f"{random_lower_string()}@example.com",
+                password=password,
+            ),
+        )
+        role = Role(
+            code=f"post_manager_{random_lower_string()}",
+            name="Post manager",
+            is_active=True,
+        )
+        db.add(role)
+        db.flush()
+        post_list_menu = db.exec(
+            select(Menu).where(Menu.permission_code == "system:post:list")
+        ).first()
+        assert post_list_menu
+        db.add(UserRole(user_id=user.id, role_id=role.id))
+        db.add(RoleMenu(role_id=role.id, menu_id=post_list_menu.id))
         db.commit()
+
+        headers = user_authentication_headers(
+            client=client,
+            email=user.email,
+            password=password,
+        )
+        try:
+            response = client.get(f"{settings.API_V1_STR}/posts", headers=headers)
+            assert response.status_code == 200
+            assert "items" in response.json()
+        finally:
+            db.delete(user)
+            db.delete(role)
+            db.commit()

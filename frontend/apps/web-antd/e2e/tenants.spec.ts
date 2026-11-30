@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { apiBaseURL, getApiToken, loginAsAdmin, uniqueName } from './helpers';
+import { apiBaseURL, getApiToken, getApiTokenViaBrowser, loginAsAdmin, uniqueName } from './helpers';
 
 const defaultTenantId = '00000000-0000-4000-8000-000000000001';
 
@@ -9,6 +9,7 @@ function authHeaders(token: string) {
 }
 
 test('tenant switching keeps Items isolated', async ({ page, request }) => {
+  test.skip((process.env.APP_EDITION ?? 'geo') === 'geo', 'Items is not part of GeoPilot');
   const suffix = uniqueName('tenant-isolation');
   const tenantName = `E2E Tenant ${suffix}`;
   const defaultItemTitle = `default-${suffix}`;
@@ -101,7 +102,7 @@ test('admin can configure a tenant initialization template', async ({
   request,
 }) => {
   test.setTimeout(90_000);
-  const token = await getApiToken(request);
+  const token = await getApiTokenViaBrowser(page);
   const code = uniqueName('tenant-template');
   const name = `初始化模板-${code}`;
   const updatedName = `${name}-更新`;

@@ -24,45 +24,37 @@ def schema_paths_for(edition: str) -> set[str]:
     return set(app.openapi()["paths"])
 
 
-def test_base_edition_contains_only_platform_routes() -> None:
-    paths = schema_paths_for("base")
+def test_geo_edition_contains_only_platform_routes() -> None:
+    paths = schema_paths_for("geo")
 
     assert "/api/v1/platform/modules/manifest" in paths
     assert "/api/v1/items" not in paths
 
 
-def test_suite_edition_includes_all_delivered_business_modules() -> None:
-    manifest = build_manifest(edition="suite")
-    paths = schema_paths_for("suite")
-
-    assert [module.code for module in manifest.modules] == ["platform", "items", "erp"]
+def test_geo_manifest_contains_delivered_platform_contract() -> None:
+    manifest = build_manifest(edition="geo")
+    assert [module.code for module in manifest.modules] == ["platform"]
     assert manifest.schema_version == 2
     assert len(manifest.source_revision) == 40
     assert manifest.modules[0].migration_heads
     assert manifest.modules[0].openapi_sha256.startswith("sha256:")
-    assert "/api/v1/items" in paths
-    assert "/api/v1/erp/products" in paths
     assert manifest.manifest_digest == manifest_digest(manifest.canonical_payload())
+    assert build_manifest(edition="geo") == manifest
 
-    assert build_manifest(edition="suite") == manifest
 
-
-def test_erp_edition_includes_only_platform_and_erp_routes() -> None:
-    manifest = build_manifest(edition="erp")
-    paths = schema_paths_for("erp")
-
-    assert [module.code for module in manifest.modules] == ["platform", "erp"]
-    assert "/api/v1/erp/products" in paths
-    assert "/api/v1/items" not in paths
+@pytest.mark.parametrize("edition", ["erp", "items", "suite"])
+def test_retired_editions_cannot_be_built(edition: str) -> None:
+    with pytest.raises(ValueError, match="Edition file does not exist"):
+        build_manifest(edition=edition)
 
 
 def test_manifest_digest_changes_with_module_contract_inputs(monkeypatch) -> None:
-    baseline = build_manifest(edition="base")
+    baseline = build_manifest(edition="geo")
 
     monkeypatch.setattr(
         "app.modules.manifest.module_migration_heads", lambda **_kwargs: ["next-head"]
     )
-    changed_head = build_manifest(edition="base")
+    changed_head = build_manifest(edition="geo")
 
     assert changed_head.manifest_digest != baseline.manifest_digest
 
@@ -71,18 +63,18 @@ def test_manifest_digest_changes_with_module_contract_inputs(monkeypatch) -> Non
         "app.modules.manifest.module_openapi_sha256",
         lambda _definition: "sha256:changed-contract",
     )
-    changed_openapi = build_manifest(edition="base")
+    changed_openapi = build_manifest(edition="geo")
     assert changed_openapi.manifest_digest != baseline.manifest_digest
 
 
 def test_manifest_file_is_verified_against_current_definitions(tmp_path: Path) -> None:
     output = tmp_path / "build-manifest.json"
-    expected = write_manifest(edition="suite", output=output)
+    expected = write_manifest(edition="geo", output=output)
 
     assert load_manifest_file(output) == expected
 
     output.write_text(
-        output.read_text(encoding="utf-8").replace('"suite"', '"base"', 1),
+        output.read_text(encoding="utf-8").replace('"geo"', '"base"', 1),
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="digest"):
@@ -93,7 +85,7 @@ def test_manifest_file_load_does_not_require_git_at_runtime(
     monkeypatch, tmp_path: Path
 ) -> None:
     output = tmp_path / "build-manifest.json"
-    expected = write_manifest(edition="base", output=output)
+    expected = write_manifest(edition="geo", output=output)
 
     monkeypatch.setattr(
         "app.modules.manifest.source_revision",
@@ -128,11 +120,13 @@ def test_module_dependency_cycles_are_rejected() -> None:
         resolve_module_definitions(["first"], definitions)
 
 
-def test_edition_fails_closed_when_a_registered_module_is_missing() -> None:
+def test_edition_fails_closed_when_a_registered_module_is_missing(tmp_path: Path) -> None:
     definitions = {"platform": get_module_definitions()["platform"]}
-
-    with pytest.raises(ValueError, match="unknown module: items"):
-        build_manifest(edition="suite", definitions=definitions)
+    (tmp_path / "test.yaml").write_text(
+        "name: test\nmodules:\n  - platform\n  - missing\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="unknown module: missing"):
+        build_manifest(edition="test", directory=tmp_path, definitions=definitions)
 
 
 def test_runtime_validation_rejects_enabled_module_absent_from_manifest(db) -> None:
@@ -169,10 +163,3 @@ def test_platform_event_contracts_cover_published_events() -> None:
     }
     validate_event_contracts((definition,))
 
-
-def test_items_publishes_a_versioned_public_event_contract() -> None:
-    definition = get_module_definitions()["items"]
-
-    assert [(event.event_type, event.version) for event in definition.event_publishers] == [
-        ("items.item.changed", 1)
-    ]

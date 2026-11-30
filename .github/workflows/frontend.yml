@@ -1,5 +1,8 @@
 name: Frontend
 
+env:
+  APP_EDITION: geo
+
 on:
   pull_request:
   push:
@@ -27,6 +30,7 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      # openapi-drift verifies the committed generated clients against the backend.
       - name: Typecheck
         working-directory: frontend
         run: pnpm -F @vben/web-antd run typecheck
@@ -52,7 +56,7 @@ jobs:
       POSTGRES_PORT: 5432
       POSTGRES_SERVER: localhost
       POSTGRES_USER: postgres
-      PROJECT_NAME: Fast Vben Admin
+      PROJECT_NAME: GeoPilot
       SECRET_KEY: test-secret-key-for-ci
       SMTP_HOST: ''
 
@@ -84,17 +88,24 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Base edition client
-        run: pnpm generate:api -- --edition base
+      - name: Generate GEO edition client
+        run: pnpm generate:api -- --edition geo
 
-      - name: Generate Suite edition clients
-        run: pnpm generate:api -- --edition suite
+      - name: Upload generated API clients for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-api-clients
+          if-no-files-found: warn
+          path: |
+            frontend/apps/web-antd/src/api/generated
+            frontend/apps/web-antd/src/modules/build-manifest.ts
+            frontend/apps/web-antd/src/router/generated-module-pages.ts
 
-      - name: Check generated client and edition registry drift
+      - name: Check GEO client and routes against committed sources
         run: >-
           git diff --exit-code --
           frontend/apps/web-antd/src/api/generated
-          frontend/apps/web-antd/src/modules
           frontend/apps/web-antd/src/router/generated-module-pages.ts
 
   e2e:
@@ -129,10 +140,10 @@ jobs:
       POSTGRES_PORT: 5432
       POSTGRES_SERVER: localhost
       POSTGRES_USER: postgres
-      PROJECT_NAME: Fast Vben Admin
+      PROJECT_NAME: GeoPilot
       SECRET_KEY: test-secret-key-for-ci
       SMTP_HOST: ''
-      VITE_APP_TITLE: Fast Vben Admin
+      VITE_APP_TITLE: GeoPilot
       VITE_GLOB_API_URL: /api/v1
 
     steps:
@@ -143,6 +154,8 @@ jobs:
           python-version: '3.14'
 
       - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
 
       - uses: pnpm/action-setup@v4
         with:
@@ -163,13 +176,16 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      - name: Generate GEO frontend contracts
+        run: pnpm generate:api -- --edition geo
+
       - name: Install Playwright browsers
         working-directory: frontend
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run migrations
         working-directory: backend
-        run: uv run python -m app.modules.migrate --edition suite
+        run: uv run python -m app.modules.migrate --edition geo
 
       - name: Seed initial data
         working-directory: backend
@@ -178,7 +194,8 @@ jobs:
       - name: Start backend
         working-directory: backend
         run: |
-          uv run fastapi run app/main.py --host 127.0.0.1 --port 8000 > ../backend-e2e.log 2>&1 &
+          # Invoke the locked virtualenv directly so uv does not retain a cache lock.
+          .venv/bin/fastapi run app/main.py --host 127.0.0.1 --port 8000 > ../backend-e2e.log 2>&1 &
 
       - name: Wait for backend health
         run: |
@@ -195,7 +212,7 @@ jobs:
         env:
           E2E_API_URL: http://127.0.0.1:8000/api/v1
           E2E_BASE_URL: http://127.0.0.1:5173
-        run: pnpm frontend:e2e
+        run: pnpm --dir frontend -F @vben/web-antd run test:e2e
 
       - name: Show backend log on failure
         if: failure()

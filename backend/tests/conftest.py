@@ -13,11 +13,8 @@ from app.models import (
     EventDelivery,
     InboxReceipt,
     OutboxEvent,
-    TenantPlan,
-    TenantPlanModule,
     User,
 )
-from app.modules.items.infrastructure.models import Item
 from app.platform.bootstrap import init_db
 from tests.utils.user import authentication_token_from_email
 from tests.utils.utils import get_superuser_token_headers
@@ -45,29 +42,10 @@ def cleanup_test_dictionaries(session: Session) -> None:
     session.commit()
 
 
-def ensure_test_items_entitlement(session: Session) -> None:
-    """Tests explicitly model an operator-granted Items entitlement."""
-    plan = session.exec(select(TenantPlan).where(TenantPlan.code == "standard")).one()
-    mapping = session.get(TenantPlanModule, (plan.id, "items"))
-    if mapping is None:
-        session.add(
-            TenantPlanModule(
-                plan_id=plan.id,
-                module_code="items",
-                is_enabled=True,
-            )
-        )
-    else:
-        mapping.is_enabled = True
-        session.add(mapping)
-    session.commit()
-
-
 @pytest.fixture(scope="session")
 def db() -> Generator[Session]:
     with Session(engine) as session:
         init_db(session)
-        ensure_test_items_entitlement(session)
         cleanup_test_dictionaries(session)
         session.execute(delete(EventDelivery))
         session.execute(delete(InboxReceipt))
@@ -78,11 +56,19 @@ def db() -> Generator[Session]:
         session.execute(delete(EventDelivery))
         session.execute(delete(InboxReceipt))
         session.execute(delete(OutboxEvent))
-        statement = delete(Item)
-        session.execute(statement)
         statement = delete(User).where(User.email != settings.FIRST_SUPERUSER)
         session.execute(statement)
         session.commit()
+
+
+@pytest.fixture(autouse=True)
+def rollback_failed_test_transaction(request: pytest.FixtureRequest) -> Generator[None]:
+    """Do not let a failed test poison the shared integration session."""
+    yield
+    if "db" in request.fixturenames:
+        session = request.getfixturevalue("db")
+        if not session.is_active:
+            session.rollback()
 
 
 @pytest.fixture(scope="module")

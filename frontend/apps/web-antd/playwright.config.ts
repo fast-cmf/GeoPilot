@@ -27,6 +27,9 @@ const config: PlaywrightTestConfig = {
   ],
   retries: process.env.CI ? 1 : 0,
   testDir: './e2e',
+  testIgnore: (process.env.APP_EDITION ?? 'geo') === 'geo'
+    ? ['**/erp.spec.ts', '**/items.spec.ts']
+    : [],
   timeout: 60_000,
   use: {
     baseURL,

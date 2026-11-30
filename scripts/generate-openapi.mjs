@@ -41,7 +41,7 @@ function run(command, args, options = {}) {
 function getEdition() {
   const editionFlag = process.argv.indexOf('--edition');
   const edition =
-    editionFlag === -1 ? (process.env.APP_EDITION ?? 'suite') : process.argv[editionFlag + 1];
+    editionFlag === -1 ? (process.env.APP_EDITION ?? 'geo') : process.argv[editionFlag + 1];
   if (!edition || edition.startsWith('-')) {
     throw new Error('--edition requires an edition name');
   }

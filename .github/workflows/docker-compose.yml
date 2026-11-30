@@ -8,12 +8,46 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      APP_EDITION: geo
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Prepare environment
         run: cp .env.example .env
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Generate GEO build manifest
+        working-directory: backend
+        run: uv run python -m app.modules.generate_manifest --edition geo --output ../artifacts/geo/build-manifest.json
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+          node-version: '22.18.0'
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate GEO frontend contracts
+        run: pnpm generate:api -- --edition geo --manifest artifacts/geo/build-manifest.json
 
       - name: Validate compose file
         run: docker compose -f compose.yml config
@@ -22,13 +56,13 @@ jobs:
         run: docker compose -f compose.yml build
 
       - name: Start infrastructure
-        run: docker compose -f compose.yml up -d --no-build db mailcatcher adminer
+        run: docker compose -f compose.yml up -d --no-build db redis mailcatcher adminer
 
       - name: Run prestart
-        run: docker compose -f compose.yml up --no-build prestart
+        run: docker compose -f compose.yml up --no-build --exit-code-from prestart prestart
 
       - name: Start application
-        run: docker compose -f compose.yml up -d --no-build --no-deps backend frontend
+        run: docker compose -f compose.yml up -d --no-build backend frontend
 
       - name: Wait for backend health
         run: |

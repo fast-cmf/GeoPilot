@@ -35,11 +35,11 @@ def test_platform_tenant_uow_enforces_read_write_and_bulk_boundaries(
         other_role_id = other_role.id
         tenant_module = TenantModule(
             tenant_id=other_tenant_id,
-            module_code="items",
+            module_code="platform",
         )
         entitlement_override = TenantModuleEntitlementOverride(
             tenant_id=other_tenant_id,
-            module_code="items",
+            module_code="platform",
             effect=ModuleEntitlementEffect.GRANT,
             reason="Platform UoW isolation test",
         )
@@ -53,7 +53,7 @@ def test_platform_tenant_uow_enforces_read_write_and_bulk_boundaries(
         with Session(engine) as session:
             with PlatformTenantUnitOfWork(session, default_tenant.id):
                 assert session.get(Role, other_role_id) is None
-                assert session.get(TenantModule, (other_tenant_id, "items")) is None
+                assert session.get(TenantModule, (other_tenant_id, "platform")) is None
                 assert (
                     session.get(
                         TenantModuleEntitlementOverride, entitlement_override_id
@@ -92,7 +92,7 @@ def test_platform_tenant_uow_enforces_read_write_and_bulk_boundaries(
                 result = session.exec(
                     delete(TenantModule).where(
                         TenantModule.tenant_id == other_tenant_id,
-                        TenantModule.module_code == "items",
+                        TenantModule.module_code == "platform",
                     )
                 )
                 session.commit()
@@ -107,7 +107,7 @@ def test_platform_tenant_uow_enforces_read_write_and_bulk_boundaries(
                 assert verification_session.get(Role, other_role_id) is not None
                 assert (
                     verification_session.get(
-                        TenantModule, (other_tenant_id, "items")
+                        TenantModule, (other_tenant_id, "platform")
                     )
                     is not None
                 )
@@ -122,7 +122,7 @@ def test_platform_tenant_uow_enforces_read_write_and_bulk_boundaries(
             result = db.exec(
                 delete(TenantModule).where(
                     TenantModule.tenant_id == other_tenant_id,
-                    TenantModule.module_code == "items",
+                    TenantModule.module_code == "platform",
                 )
             )
             assert result.rowcount == 1

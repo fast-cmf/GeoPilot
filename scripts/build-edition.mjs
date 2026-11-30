@@ -12,7 +12,7 @@ function readOption(name) {
   return index === -1 ? undefined : process.argv[index + 1];
 }
 
-const edition = readOption('--edition') ?? process.env.APP_EDITION ?? 'suite';
+const edition = readOption('--edition') ?? process.env.APP_EDITION ?? 'geo';
 if (!/^[a-z][a-z0-9_-]*$/.test(edition)) {
   throw new Error(`Invalid edition: ${edition}`);
 }
@@ -47,7 +47,7 @@ if (releaseBuild) {
     encoding: 'utf8',
   }).trim();
   if (status) {
-    throw new Error('--release requires a clean Git worktree');
+    throw new Error(`--release requires a clean Git worktree:\n${status}`);
   }
 }
 

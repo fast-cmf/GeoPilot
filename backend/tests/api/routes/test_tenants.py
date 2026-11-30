@@ -837,8 +837,8 @@ def test_tenant_plan_menu_authorization_and_sync(
         dashboard_menu = db.exec(
             select(Menu).where(Menu.permission_code == "dashboard:view")
         ).one()
-        item_menu = db.exec(
-            select(Menu).where(Menu.permission_code == "business:item:list")
+        message_menu = db.exec(
+            select(Menu).where(Menu.permission_code == "personal:message:list")
         ).one()
         platform_menu = db.exec(
             select(Menu).where(Menu.permission_code == "platform:tenant:list")
@@ -854,11 +854,21 @@ def test_tenant_plan_menu_authorization_and_sync(
         grant_response = client.put(
             f"{settings.API_V1_STR}/tenants/plans/{plan_id}/menus",
             headers=superuser_token_headers,
-            json={"menu_ids": [str(dashboard_menu.id), str(item_menu.id)]},
+            json={"menu_ids": [str(dashboard_menu.id), str(message_menu.id)]},
         )
         assert grant_response.status_code == 200
         granted_ids = set(grant_response.json())
-        assert {str(dashboard_menu.id), str(item_menu.id)} <= granted_ids
+        expected_menu_ids = {dashboard_menu.id, message_menu.id}
+        # Menu grants include the ancestors needed to render nested navigation.
+        for selected_menu in (dashboard_menu, message_menu):
+            parent_id = selected_menu.parent_id
+            while parent_id is not None:
+                assert parent_id not in expected_menu_ids
+                parent_menu = db.get(Menu, parent_id)
+                assert parent_menu is not None
+                expected_menu_ids.add(parent_menu.id)
+                parent_id = parent_menu.parent_id
+        assert granted_ids == {str(menu_id) for menu_id in expected_menu_ids}
 
         tenant_response = client.post(
             f"{settings.API_V1_STR}/tenants",
@@ -882,7 +892,7 @@ def test_tenant_plan_menu_authorization_and_sync(
                 )
             ).all()
         )
-        assert super_admin_menu_ids == {dashboard_menu.id, item_menu.id}
+        assert super_admin_menu_ids == expected_menu_ids
 
         with PlatformTenantUnitOfWork(db, tenant_id, privileged=True):
             custom_role = Role(
@@ -894,7 +904,7 @@ def test_tenant_plan_menu_authorization_and_sync(
             db.add(custom_role)
             db.flush()
             custom_role_id = custom_role.id
-            db.add(RoleMenu(role_id=custom_role.id, menu_id=item_menu.id))
+            db.add(RoleMenu(role_id=custom_role.id, menu_id=message_menu.id))
             db.commit()
 
         reduce_response = client.put(
@@ -942,7 +952,7 @@ def test_tenant_plan_menu_authorization_and_sync(
         assert db.exec(
             select(RoleMenu).where(
                 RoleMenu.role_id == custom_role_id,
-                RoleMenu.menu_id == item_menu.id,
+                RoleMenu.menu_id == message_menu.id,
             )
         ).one()
 

@@ -4,7 +4,7 @@ import { adminEmail, adminPassword, completeSliderCaptcha } from './helpers';
 
 test('admin can login and reach dashboard', async ({ page }) => {
   await page.goto('/auth/login');
-  await expect(page).toHaveTitle(/Vben Admin/);
+  await expect(page).toHaveTitle(/GeoPilot/);
 
   await page.locator('input[name="username"]').fill(adminEmail);
   await page.locator('input[name="password"]').fill(adminPassword);

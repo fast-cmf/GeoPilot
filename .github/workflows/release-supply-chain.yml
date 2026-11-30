@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [base, items, suite]
+        edition: [geo]
 
     services:
       postgres:
@@ -111,7 +111,16 @@ jobs:
           set -euo pipefail
           backend_image="fast-vben-admin/backend:${{ matrix.edition }}"
           frontend_image="fast-vben-admin/frontend:${{ matrix.edition }}"
-          backend_id=$(docker run --detach --network host \
+          network="${{ job.services.postgres.network }}"
+          backend_id=""
+          frontend_id=""
+          cleanup() {
+            if [ -n "$frontend_id" ]; then docker rm --force "$frontend_id" >/dev/null 2>&1 || true; fi
+            if [ -n "$backend_id" ]; then docker rm --force "$backend_id" >/dev/null 2>&1 || true; fi
+          }
+          trap cleanup EXIT
+          test -n "$network"
+          backend_id=$(docker run --detach --network "$network" --network-alias backend --publish 127.0.0.1:8000:8000 \
             --env ACCESS_TOKEN_EXPIRE_MINUTES \
             --env APP_EDITION \
             --env BACKEND_CORS_ORIGINS \
@@ -124,24 +133,20 @@ jobs:
             --env POSTGRES_DB \
             --env POSTGRES_PASSWORD="$APP_RUNTIME_DB_PASSWORD" \
             --env POSTGRES_PORT \
-            --env POSTGRES_SERVER=127.0.0.1 \
+            --env POSTGRES_SERVER=postgres \
             --env POSTGRES_USER=app_runtime \
             --env PROJECT_NAME \
             --env SECRET_KEY \
             --env SMTP_HOST \
             "$backend_image")
-          frontend_id=$(docker run --detach --publish 8080:80 "$frontend_image")
-          cleanup() {
-            docker rm --force "$backend_id" "$frontend_id" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
+          frontend_id=$(docker run --detach --network "$network" --publish 127.0.0.1:8080:80 "$frontend_image")
           backend_ready=false
           frontend_ready=false
           for _ in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8000/api/v1/utils/health-check >/dev/null; then
               backend_ready=true
             fi
-            if curl --fail --silent http://127.0.0.1:8080/ >/dev/null; then
+            if curl --fail --silent http://127.0.0.1:8080/ >/dev/null && curl --fail --silent http://127.0.0.1:8080/api/v1/utils/health-check >/dev/null; then
               frontend_ready=true
             fi
             if [ "$backend_ready" = true ] && [ "$frontend_ready" = true ]; then
@@ -167,7 +172,7 @@ jobs:
             --output "cyclonedx-json=artifacts/${{ matrix.edition }}/sbom/frontend.cdx.json"
 
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           exit-code: '1'
           ignore-unfixed: true
@@ -175,7 +180,7 @@ jobs:
           severity: HIGH,CRITICAL
 
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           exit-code: '1'
           ignore-unfixed: true
