@@ -247,6 +247,7 @@ def _seed_system_data(*, session: Session, superuser: User, tenant: Tenant) -> N
             and (
                 menu.permission_code.startswith("system:")
                 or menu.permission_code in {"dashboard:view", "personal:message:list"}
+                or menu.permission_code.startswith("geo.monitoring:")
             )
             or menu.type == "directory"
         ],
