@@ -1,7 +1,7 @@
 """Application use cases for tenant-owned monitoring runs."""
 
-from dataclasses import dataclass
 import uuid
+from dataclasses import dataclass
 
 from app.modules.geo_monitoring.domain.entities import (
     RunStatus,
