@@ -5,7 +5,6 @@ from app import crud
 from app.core.config import settings
 from app.core.tenancy import get_active_tenant_membership
 from app.models import OutboxEvent, User, UserCreate
-from app.modules.items.infrastructure.models import Item
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -23,6 +22,8 @@ def test_deleting_user_archives_identity_and_preserves_items(
     membership = get_active_tenant_membership(session=db, user_id=user.id)
     assert membership is not None
     _, tenant = membership
+    from app.modules.items.infrastructure.models import Item
+
     item = Item(
         title=random_lower_string(),
         owner_id=user.id,
