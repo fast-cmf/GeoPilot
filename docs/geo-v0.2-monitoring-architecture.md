@@ -1,7 +1,7 @@
 # GeoPilot V0.2：GEO 监测采集架构
 
 - 日期：2026-11-30
-- 状态：技术方案 Proposed；待实现与验收
+- 状态：Phase 1–3 已实现（PR #2–#4）；PR #4 五项 CI 工作流全部通过；Async Worker、预算与真实 API smoke 待实现/授权
 - 关联：[V0.2 供应商矩阵](./geo-v0.2-provider-matrix.md)、[V0.2 实施任务](./geo-v0.2-implementation-plan.md)、[ADR-0015](./adr/0015-geo-provider-sampling-boundary.md)
 - 架构约束：[仓库开发规范](../AGENTS.md)、[模块开发指南](./module-guide.md)
 
@@ -55,9 +55,12 @@ backend/app/modules/geo_monitoring/
       record_result.py
   infrastructure/
     models.py
-    repositories.py
+    repository.py
+    run_repository.py
     providers/
       contracts.py
+      errors.py
+      normalization.py
       qwen_dashscope.py
       perplexity_agent.py
       deepseek_search.py
@@ -94,6 +97,10 @@ backend/app/modules/geo_monitoring/
 不能只保存一个 `engine` 字段，因为 Perplexity Agent API 可以选择其他模型家族，Qwen/DeepSeek 的搜索结果也可能由独立搜索服务生成。
 
 ## 4. Provider Adapter 契约
+
+**实施状态（2026-12-01）：** Provider-neutral dataclasses / Protocol、稳定错误分类、URL / evidence key 规范化，以及 Qwen DashScope、Perplexity Agent、DeepSeek Search / Fetch 的 HTTP adapters 已落地在 `backend/app/modules/geo_monitoring/infrastructure/providers/`。CI fixtures 使用 `httpx.MockTransport`，不会连接真实供应商，也不会产生供应商费用。模型生成 API 的 408 / 5xx / timeout 标记为 outcome unknown；429 按 Retry-After 安全退避；DeepSeek Search / Fetch 为只读 API，按供应商文档可安全重试。真实 API smoke 仍需单独批准。
+
+
 
 Provider Adapter 负责协议差异，不负责租户、计费产品策略、指标汇总或品牌匹配。
 
