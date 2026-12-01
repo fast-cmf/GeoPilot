@@ -1,7 +1,7 @@
 # GeoPilot V0.2：实施任务与验收清单
 
 - 日期：2026-11-30
-- 状态：待执行
+- 状态：实施中（Phase 1–3 已实现；Phase 4–7 待完成）
 - 关联：[供应商矩阵](./geo-v0.2-provider-matrix.md)、[采集架构](./geo-v0.2-monitoring-architecture.md)
 - 分工原则：任务按 Worker 职责边界拆分；当前会话没有可调用的独立 Codex Worker 执行器，不能声称已并行启动真实 Worker。实际代码变更将按明确文件边界顺序执行，完成一组后再交接下一组。
 
@@ -11,7 +11,7 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 - Qwen DashScope grounded API adapter。
 - Perplexity Agent API adapter。
-- DeepSeek Search API adapter（独立搜索结果，不是模型回答）。
+- DeepSeek Search / Fetch API adapters（独立搜索与网页正文，不是模型回答）。
 - 统一任务、样本、来源、引用、usage 和 cost 结构。
 - 异步 Worker，短事务领取任务、事务外请求、独立事务保存结果。
 - 租户隔离、预算熔断、重试与不确定计费处理。
@@ -43,42 +43,42 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 
 ### Phase 1 — Platform tenancy contract（P0）
 
-- [ ] 在 `app.modules.contracts` 增加不依赖 SQLModel 的 `TenantOwned` marker。
-- [ ] 为 `ModuleDefinition` 增加 `tenant_owned_models` 声明；业务模型继承 marker 并提供 tenant_id 列。
-- [ ] 由组合根按当前 Edition 收集并注册启用模块模型；Build Manifest 不序列化模型类型，Platform 不 import GEO ORM。
-- [ ] 在 `platform.web_api` 暴露稳定 TenantUnitOfWork 工厂，供模块 Worker / Schedule / CLI 使用。
-- [ ] 扩展 Platform Tenant UoW，使已注册 ORM models 的自动 criteria、flush 归属校验与 PostgreSQL RLS 使用同一个可信 tenant scope。
-- [ ] 为新注册机制增加重复注册、未注册、错误模型和跨租户负向测试。
-- [ ] 验证 `app_runtime` 角色无 tenant scope 时无法读写 GEO 表。
-- [ ] 验证 API、Worker 与 Schedule 使用相同租户隔离边界。
+- [x] 在 `app.modules.contracts` 增加不依赖 SQLModel 的 `TenantOwned` marker。
+- [x] 为 `ModuleDefinition` 增加 `tenant_owned_models` 声明；业务模型继承 marker 并提供 tenant_id 列。
+- [x] 由组合根按当前 Edition 收集并注册启用模块模型；Build Manifest 不序列化模型类型，Platform 不 import GEO ORM。
+- [x] 在 `platform.web_api` 暴露稳定 TenantUnitOfWork 工厂，供模块 Worker / Schedule / CLI 使用。
+- [x] 扩展 Platform Tenant UoW，使已注册 ORM models 的自动 criteria、flush 归属校验与 PostgreSQL RLS 使用同一个可信 tenant scope。
+- [x] 为新注册机制增加重复注册、未注册、错误模型和跨租户负向测试。
+- [x] 验证 `app_runtime` 角色无 tenant scope 时无法读写 GEO 表。
+- [ ] 验证 GEO API、Worker 与 Schedule 在真实运行链路中使用相同租户隔离边界（Worker 尚未交付）。
 
 退出门禁：业务模块可声明自己的 tenant-owned ORM 模型，Platform 无反向依赖，隔离测试在 app_runtime 真实角色下通过。
 
 ### Phase 2 — GEO module skeleton（P0）
 
-- [ ] 创建 `geo_monitoring` 模块目录与 ModuleDefinition。
-- [ ] 将 `geo_monitoring` 加入 `editions/geo.yaml`，不启用其他无关业务模块。
-- [ ] 新建 `geo` schema 与独立 Alembic namespace。
-- [ ] 建立 prompt、run、sample、provider_attempt、evidence 五类表。
-- [ ] 所有 GEO 表设置 tenant_id、RLS、FORCE RLS、索引与唯一约束。
-- [ ] 增加 permission prefix、menu 声明和 API 路由访问检查。
-- [ ] 增加迁移 upgrade、manifest、module boundary 和 RLS 测试。
+- [x] 创建 `geo_monitoring` 模块目录与 ModuleDefinition。
+- [x] 将 `geo_monitoring` 加入 `editions/geo.yaml`，不启用其他无关业务模块。
+- [x] 新建 `geo` schema 与独立 Alembic namespace。
+- [x] 建立 prompt、run、sample、provider_attempt、evidence 五类表。
+- [x] 所有 GEO 表设置 tenant_id、RLS、FORCE RLS、索引与唯一约束。
+- [x] 增加 permission prefix、menu 声明和 API 路由访问检查。
+- [x] 增加迁移 upgrade、manifest、module boundary 和 RLS 测试。
 
 退出门禁：GEO Edition 可空库迁移、启动、模块访问检查通过；其他 Edition 不装配 GEO 模块。
 
 ### Phase 3 — Provider contract & mock adapters（P0）
 
-- [ ] 定义 ProviderRequest、ProviderResult、ProviderCapabilities、ProviderUsage。
-- [ ] 分离 SearchResult 与 AnswerCitation。
-- [ ] 定义来源类型：provider_search_result、provider_answer_citation、text_extracted_url、manual_observation。
-- [ ] 使用 httpx.MockTransport 为 Qwen DashScope 编写 fixture 测试。
-- [ ] 使用 httpx.MockTransport 为 Perplexity Agent API 编写 fixture 测试。
-- [ ] 使用 httpx.MockTransport 为 DeepSeek Search/Fetch 编写 fixture 测试。
-- [ ] 测试缺失来源、空结果、未知模型、限流、超时、错误 JSON、usage 字段缺失。
-- [ ] 测试原始 payload 保存与密钥脱敏。
-- [ ] 测试 citation offset、source index 和 URL normalization 不生成虚假数据。
+- [x] 定义 ProviderRequest、ProviderResult、ProviderCapabilities、ProviderUsage。
+- [x] 分离 SearchResult 与 AnswerCitation。
+- [x] 定义来源类型：provider_search_result、provider_answer_citation、text_extracted_url、manual_observation。
+- [x] 使用 httpx.MockTransport 为 Qwen DashScope 编写 fixture 测试。
+- [x] 使用 httpx.MockTransport 为 Perplexity Agent API 编写 fixture 测试。
+- [x] 使用 httpx.MockTransport 为 DeepSeek Search/Fetch 编写 fixture 测试。
+- [x] 测试缺失来源、空结果、未知模型、限流、超时、错误 JSON、usage 字段缺失。
+- [x] 测试原始 payload 保存与密钥脱敏。
+- [x] 测试 citation offset、source index 和 URL normalization 不生成虚假数据。
 
-退出门禁：无供应商 API key 时，所有 adapter contract tests 可重复通过。
+退出门禁（已通过）：无供应商 API key 时，所有 adapter contract tests 可重复通过；PR #4 的 Backend、Frontend、Module Editions、Docker Compose、Release Supply Chain 五项工作流全部通过。
 
 ### Phase 4 — Async Monitor Worker（P0）
 
@@ -148,6 +148,13 @@ V0.2 交付一个可在本地和 CI 中运行的 GEO 采集 PoC：
 | Build | GEO Edition | 只装配 Platform + geo_monitoring |
 | Regression | 其它 Edition / Platform | 无 GEO 路由、迁移或权限泄漏 |
 
-## 5. 当前状态
+## 5. 当前状态（2026-12-01）
 
-当前只完成了代码基线审查、供应商公开文档调研和方案设计。尚未创建 GEO 业务模块、数据库迁移、Provider Adapter、Worker 或前端页面。任何“已支持某供应商”“已实测费用”或“已上线监测”表述都必须等代码、测试和真实授权 smoke 通过后再使用。
+- **Phase 1 — Platform tenancy contract：** 已实现 TenantOwned 注册、Edition 组合根注册、公开 Tenant UoW 工厂及 app_runtime RLS 验证；GEO Worker / Schedule 的真实运行链路仍待 Phase 4。
+- **Phase 2 — GEO module skeleton：** 已实现 GEO Edition、geo schema、五类租户表、RLS / FORCE RLS、权限、API、迁移和隔离测试。
+- **Phase 3 — Provider contract & mock adapters：** 已实现统一 ProviderRequest / Result / Capabilities / Usage 契约；Qwen DashScope、Perplexity Agent、DeepSeek Search / Fetch adapters；SearchResult 与 AnswerCitation 分离；URL 规范化；httpx.MockTransport fixtures。没有供应商密钥时即可执行测试。
+- **PR #2：** 架构与 Platform / GEO 基础，Draft，尚未合并。
+- **PR #3：** Prompt 版本与 Monitor Run 管理，Draft，依赖 PR #2，尚未合并。
+- **PR #4：** Provider adapters 与 fixture tests，Draft，依赖 PR #3；五项 GitHub Actions 工作流与七项 required checks 全部通过（head `1fd4623`）。
+
+尚未实现 Async Monitor Worker、预算熔断、Pricing Registry、生产 Provider 配置和 GEO 前端业务页面。没有执行任何真实供应商请求，也没有验证真实费用。真实 API smoke 仍需用户另行批准供应商、账号、区域、请求数量和费用上限。
